@@ -7,9 +7,9 @@ import java.io.IOException;
 
 /** Animated menu with HUD and Cosmetics tabs. */
 public class NovaMenu extends GuiScreen {
-    private static final int[][] TABS = {{0, 1, 2, 3, 4, 5, 6, 7, 8}, {9, 10, 11}};
+    private static final int[][] TABS = {{0, 1, 2, 3, 4, 5, 6, 7, 8}, {9, 10, 11, 12, 13, 14, 15, 16, 17}};
     private static final String[] TAB_NAMES = {"Modules", "Cosmetics"};
-    private static final String[] ACTIONS = {"Get Mods", "Get Packs", "Move HUD"};
+    private static final String[] ACTIONS = {"Get Mods", "Get Packs", "Move HUD", "Friends"};
     private static int tab;
 
     private final long openedAt = Minecraft.getSystemTime();
@@ -54,24 +54,27 @@ public class NovaMenu extends GuiScreen {
             hover[i] += ((inside(mouseX, mouseY, x, y, 145, 21) ? 1F : 0F) - hover[i]) * step;
             knob[i] += ((NovaClient.enabled[i] ? 1F : 0F) - knob[i]) * step;
             rounded(x, y, 145, 21, mix(0xFF1C1C25, 0xFF2E2E3E, hover[i]));
-            fontRendererObj.drawString(NovaClient.NAMES[i], x + 7, y + 7, 0xE8E8F0);
+            String name = i == 6 ? "Blur: " + NovaClient.BLUR_LEVELS[NovaClient.blur] : NovaClient.NAMES[i];
+            fontRendererObj.drawString(name, x + 7, y + 7, 0xE8E8F0);
             rounded(x + 115, y + 5, 22, 11, mix(0xFF44444F, 0xFF7C5CFF, knob[i]));
             rounded(x + 117 + (int) (knob[i] * 11), y + 7, 7, 7, 0xFFFFFFFF);
         }
-        if (tab == 1) {
-            drawCenteredString(fontRendererObj, "Press F5 to see them. Only you can.", left + 155, top + 110, 0x9999AA);
-        }
+        String hint = tab == 1 ? "F5 to view" : "Right-click Blur: strength";
+        fontRendererObj.drawString(hint, left + 302 - fontRendererObj.getStringWidth(hint), top + 8, 0x9999AA);
 
         for (int i = 0; i < ACTIONS.length; i++) {
-            int x = left + 8 + i * 99;
-            boolean over = inside(mouseX, mouseY, x, top + 178, 96, 18);
-            rounded(x, top + 178, 96, 18, over ? 0xFF7C5CFF : 0xFF22222C);
-            drawCenteredString(fontRendererObj, ACTIONS[i], x + 48, top + 183, 0xFFFFFF);
+            int x = left + 8 + i * 74;
+            boolean over = inside(mouseX, mouseY, x, top + 178, 72, 18);
+            rounded(x, top + 178, 72, 18, over ? 0xFF7C5CFF : 0xFF22222C);
+            drawCenteredString(fontRendererObj, ACTIONS[i], x + 36, top + 183, 0xFFFFFF);
         }
     }
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
+        if (button == 1 && tab == 0 && inside(mouseX, mouseY, left + 8, top + 46 + 3 * 24, 145, 21)) {
+            NovaClient.nextBlurLevel();
+        }
         if (button != 0) return;
         for (int i = 0; i < TAB_NAMES.length; i++) {
             if (inside(mouseX, mouseY, left + 8 + i * 149, top + 24, 145, 16)) tab = i;
@@ -83,8 +86,9 @@ public class NovaMenu extends GuiScreen {
             }
         }
         for (int i = 0; i < ACTIONS.length; i++) {
-            if (!inside(mouseX, mouseY, left + 8 + i * 99, top + 178, 96, 18)) continue;
-            if (i == 2) mc.displayGuiScreen(new NovaHudEditor(this));
+            if (!inside(mouseX, mouseY, left + 8 + i * 74, top + 178, 72, 18)) continue;
+            if (i == 3) mc.displayGuiScreen(new NovaFriends(this));
+            else if (i == 2) mc.displayGuiScreen(new NovaHudEditor(this));
             else mc.displayGuiScreen(new NovaStore(this, i == 0));
         }
     }

@@ -34,6 +34,7 @@ public class NovaStore extends GuiScreen {
     private GuiTextField search;
     private String status = "";
     private boolean busy;
+    private int page;
 
     NovaStore(GuiScreen parent, boolean mods) {
         this.parent = parent;
@@ -63,18 +64,32 @@ public class NovaStore extends GuiScreen {
             buttonList.add(new GuiButton(i, width / 2 - 100, 56 + i * 22, titles.get(i)));
         }
         buttonList.add(new GuiButton(101, width / 2 - 100, height - 28, "Back"));
+        buttonList.add(new GuiButton(102, width / 2 - 154, height - 28, 50, 20, "< Prev"));
+        buttonList.add(new GuiButton(103, width / 2 + 104, height - 28, 50, 20, "Next >"));
     }
 
     @Override
     protected void actionPerformed(GuiButton button) {
         if (button.id == 101) mc.displayGuiScreen(parent);
-        else if (button.id == 100) runSearch();
+        else if (button.id == 100) {
+            page = 0;
+            runSearch();
+        } else if (button.id == 102 || button.id == 103) {
+            if (busy) return;
+            if (button.id == 102 && page > 0) page--;
+            else if (button.id == 103 && ids.size() == 6) page++;
+            else return;
+            runSearch();
+        }
         else if (button.id < ids.size()) download(ids.get(button.id), titles.get(button.id));
     }
 
     @Override
     protected void keyTyped(char c, int key) throws IOException {
-        if (key == Keyboard.KEY_RETURN) runSearch();
+        if (key == Keyboard.KEY_RETURN) {
+            page = 0;
+            runSearch();
+        }
         else if (!search.textboxKeyTyped(c, key)) super.keyTyped(c, key);
     }
 
@@ -124,7 +139,7 @@ public class NovaStore extends GuiScreen {
                             ? "[[\"project_type:mod\"],[\"categories:forge\"],[\"versions:1.8.9\"]]"
                             : "[[\"project_type:resourcepack\"],[\"versions:1.8.9\"]]";
                     // Six results fit between the search box and the Back button
-                    JsonArray hits = json(API + "search?limit=6&query=" + URLEncoder.encode(query, "UTF-8")
+                    JsonArray hits = json(API + "search?limit=6&offset=" + (page * 6) + "&query=" + URLEncoder.encode(query, "UTF-8")
                             + "&facets=" + URLEncoder.encode(facets, "UTF-8"))
                             .getAsJsonObject().getAsJsonArray("hits");
                     final List<String> newIds = new ArrayList<String>();
@@ -141,7 +156,7 @@ public class NovaStore extends GuiScreen {
                             titles.clear();
                             titles.addAll(newTitles);
                             rebuild();
-                            status = newIds.isEmpty() ? "No results" : "Click one to download";
+                            status = newIds.isEmpty() ? "No results" : "Page " + (page + 1) + " - click one to download";
                             busy = false;
                         }
                     });

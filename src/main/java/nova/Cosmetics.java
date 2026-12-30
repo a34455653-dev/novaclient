@@ -2,6 +2,7 @@ package nova;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
@@ -10,87 +11,284 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.lwjgl.opengl.GL11;
 
-/** Cosmetics drawn on your own player. Only you can see them (press F5). */
+import java.awt.Color;
+
+/** Animated cosmetics drawn on your own player. Only you can see them. */
 public class Cosmetics {
+    private static final double NECK = 1.41;
+
     @SubscribeEvent
     public void onRender(RenderPlayerEvent.Post event) {
         EntityPlayer player = event.entityPlayer;
         if (player != Minecraft.getMinecraft().thePlayer || player.isInvisible() || player.isPlayerSleeping()) return;
-        boolean halo = NovaClient.enabled[9];
-        boolean hat = NovaClient.enabled[10];
-        boolean wings = NovaClient.enabled[11];
-        if (!halo && !hat && !wings) return;
+        boolean[] on = NovaClient.enabled;
+        boolean any = false;
+        for (int i = 9; i < on.length; i++) any |= on[i];
+        if (!any) return;
 
         float partial = event.partialRenderTick;
-        float yaw = player.prevRenderYawOffset + (player.renderYawOffset - player.prevRenderYawOffset) * partial;
-        float time = (Minecraft.getSystemTime() % 100000L) / 1000F;
+        float body = lerp(player.prevRenderYawOffset, player.renderYawOffset, partial);
+        float head = lerp(player.prevRotationYawHead, player.rotationYawHead, partial);
+        float pitch = lerp(player.prevRotationPitch, player.rotationPitch, partial);
+        float time = (Minecraft.getSystemTime() % 3600000L) / 1000F;
+        float speed = Math.min(1F, (float) Math.hypot(player.posX - player.prevPosX, player.posZ - player.prevPosZ) * 4F);
         double sneak = player.isSneaking() ? -0.25 : 0;
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(event.x, event.y + sneak, event.z);
-        GlStateManager.rotate(-yaw, 0F, 1F, 0F);
         GlStateManager.disableTexture2D();
         GlStateManager.disableLighting();
         GlStateManager.disableCull();
+        GlStateManager.disableAlpha();
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        GlStateManager.shadeModel(GL11.GL_SMOOTH);
+        // Full brightness so cosmetics glow in the dark
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240F, 240F);
 
-        if (halo) halo(2.12 + Math.sin(time * 2) * 0.03);
-        if (hat) hat();
-        if (wings) wings((float) Math.sin(time * 3) * 18F);
+        // Parts that follow the body
+        GlStateManager.pushMatrix();
+        GlStateManager.rotate(-body, 0F, 1F, 0F);
+        if (on[11]) wings(time, speed);
+        if (on[15]) cape(time, speed);
+        GlStateManager.popMatrix();
 
+        // Parts that follow the head
+        GlStateManager.pushMatrix();
+        GlStateManager.rotate(-head, 0F, 1F, 0F);
+        GlStateManager.translate(0, NECK, 0);
+        GlStateManager.rotate(pitch, 1F, 0F, 0F);
+        GlStateManager.translate(0, -NECK, 0);
+        if (on[9]) halo(time);
+        if (on[10]) hat(time);
+        if (on[12]) crown(time);
+        if (on[13]) horns();
+        if (on[14]) ears(time);
+        GlStateManager.popMatrix();
+
+        if (on[16]) crystals(time);
+        if (on[17]) sparkles(time);
+
+        GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.color(1F, 1F, 1F, 1F);
         GlStateManager.disableBlend();
+        GlStateManager.enableAlpha();
         GlStateManager.enableCull();
         GlStateManager.enableLighting();
         GlStateManager.enableTexture2D();
         GlStateManager.popMatrix();
     }
 
-    private void halo(double y) {
-        Tessellator tess = Tessellator.getInstance();
-        WorldRenderer wr = tess.getWorldRenderer();
-        GlStateManager.color(1F, 0.85F, 0.2F, 0.9F);
-        wr.begin(GL11.GL_TRIANGLE_STRIP, DefaultVertexFormats.POSITION);
-        for (int i = 0; i <= 32; i++) {
-            double a = i * Math.PI * 2 / 32;
-            wr.pos(Math.cos(a) * 0.30, y, Math.sin(a) * 0.30).endVertex();
-            wr.pos(Math.cos(a) * 0.22, y, Math.sin(a) * 0.22).endVertex();
-        }
-        tess.draw();
+    private static float lerp(float from, float to, float t) {
+        float diff = to - from;
+        while (diff < -180F) diff += 360F;
+        while (diff >= 180F) diff -= 360F;
+        return from + diff * t;
     }
 
-    private void hat() {
-        Tessellator tess = Tessellator.getInstance();
-        WorldRenderer wr = tess.getWorldRenderer();
-        GlStateManager.color(0.35F, 0.55F, 1F, 0.7F);
-        wr.begin(GL11.GL_TRIANGLE_FAN, DefaultVertexFormats.POSITION);
-        wr.pos(0, 2.15, 0).endVertex();
-        for (int i = 0; i <= 32; i++) {
-            double a = i * Math.PI * 2 / 32;
-            wr.pos(Math.cos(a) * 0.55, 1.85, Math.sin(a) * 0.55).endVertex();
-        }
-        tess.draw();
+    private static int rgb(float hue, float saturation, float brightness) {
+        return Color.HSBtoRGB(hue, saturation, brightness) & 0xFFFFFF;
     }
 
-    private void wings(float flap) {
-        Tessellator tess = Tessellator.getInstance();
-        WorldRenderer wr = tess.getWorldRenderer();
+    private static WorldRenderer begin(int mode) {
+        WorldRenderer wr = Tessellator.getInstance().getWorldRenderer();
+        wr.begin(mode, DefaultVertexFormats.POSITION_COLOR);
+        return wr;
+    }
+
+    private static void end() {
+        Tessellator.getInstance().draw();
+    }
+
+    private static void point(WorldRenderer wr, double x, double y, double z, int color, int alpha) {
+        wr.pos(x, y, z).color((color >> 16) & 255, (color >> 8) & 255, color & 255, alpha).endVertex();
+    }
+
+    private void ring(double y, double inner, double outer, int color, int innerAlpha, int outerAlpha) {
+        WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+        for (int i = 0; i <= 40; i++) {
+            double a = i * Math.PI * 2 / 40;
+            point(wr, Math.cos(a) * outer, y, Math.sin(a) * outer, color, outerAlpha);
+            point(wr, Math.cos(a) * inner, y, Math.sin(a) * inner, color, innerAlpha);
+        }
+        end();
+    }
+
+    /** Eight-sided gem made of two pyramids. */
+    private void gem(double x, double y, double z, double width, double height, int color) {
+        for (int tip = -1; tip <= 1; tip += 2) {
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+            point(wr, x, y + tip * height, z, 0xFFFFFF, 240);
+            for (int i = 0; i <= 8; i++) {
+                double a = i * Math.PI / 4;
+                point(wr, x + Math.cos(a) * width, y, z + Math.sin(a) * width, color, i % 2 == 0 ? 230 : 140);
+            }
+            end();
+        }
+    }
+
+    private void halo(float time) {
+        double y = 2.12 + Math.sin(time * 2) * 0.035;
+        ring(y, 0.21, 0.29, 0xFFD84A, 255, 255);
+        ring(y, 0.29, 0.40, 0xFFD84A, 130, 0);
+        ring(y, 0.12, 0.21, 0xFFF3B0, 0, 130);
+        for (int i = 0; i < 6; i++) {
+            double a = time * 1.5 + i * Math.PI / 3;
+            gem(Math.cos(a) * 0.25, y + 0.02, Math.sin(a) * 0.25, 0.022, 0.05, 0xFFF6C0);
+        }
+    }
+
+    private void hat(float time) {
+        // Striped cone whose colours spin
+        for (int i = 0; i < 24; i++) {
+            double a = i * Math.PI / 12;
+            double b = (i + 1) * Math.PI / 12;
+            int color = rgb(i / 24F + time * 0.2F, 0.65F, 1F);
+            WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+            point(wr, 0, 2.28, 0, 0xFFFFFF, 220);
+            point(wr, Math.cos(a) * 0.50, 1.86, Math.sin(a) * 0.50, color, 190);
+            point(wr, Math.cos(b) * 0.50, 1.86, Math.sin(b) * 0.50, color, 190);
+            end();
+        }
+        ring(1.86, 0.50, 0.55, rgb(time * 0.2F, 0.5F, 1F), 255, 255);
+        gem(0, 2.33, 0, 0.045, 0.07, rgb(time * 0.2F + 0.5F, 0.6F, 1F));
+    }
+
+    private void crown(float time) {
+        double r = 0.25;
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4;
+            double b = (i + 1) * Math.PI / 4;
+            double mid = (a + b) / 2;
+            WorldRenderer wr = begin(GL11.GL_QUADS);
+            point(wr, Math.cos(a) * r, 1.86, Math.sin(a) * r, 0xC98A00, 255);
+            point(wr, Math.cos(b) * r, 1.86, Math.sin(b) * r, 0xC98A00, 255);
+            point(wr, Math.cos(b) * r, 1.95, Math.sin(b) * r, 0xFFD23F, 255);
+            point(wr, Math.cos(a) * r, 1.95, Math.sin(a) * r, 0xFFD23F, 255);
+            end();
+            wr = begin(GL11.GL_TRIANGLES);
+            point(wr, Math.cos(a) * r, 1.95, Math.sin(a) * r, 0xFFD23F, 255);
+            point(wr, Math.cos(b) * r, 1.95, Math.sin(b) * r, 0xFFD23F, 255);
+            point(wr, Math.cos(mid) * r, 2.08, Math.sin(mid) * r, 0xFFF2A8, 255);
+            end();
+            int jewel = i % 2 == 0 ? 0xFF2D55 : 0x2DA8FF;
+            gem(Math.cos(mid) * r, 1.905, Math.sin(mid) * r, 0.025, 0.03, jewel);
+        }
+        gem(0, 2.14 + Math.sin(time * 3) * 0.02, 0, 0.035, 0.06, 0xFF2D55);
+    }
+
+    private void horns() {
+        for (int side = -1; side <= 1; side += 2) {
+            // Each segment is thinner and bends further up and out
+            double[] xs = {0.14, 0.23, 0.28, 0.27};
+            double[] ys = {1.85, 1.95, 2.06, 2.18};
+            double[] widths = {0.065, 0.048, 0.030, 0.0};
+            int[] colors = {0x3A0000, 0x8E0000, 0xD01010, 0xFF6A3D};
+            for (int s = 0; s < 3; s++) {
+                WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+                for (int i = 0; i <= 8; i++) {
+                    double a = i * Math.PI / 4;
+                    double cos = Math.cos(a);
+                    double sin = Math.sin(a);
+                    point(wr, side * (xs[s] + cos * widths[s]), ys[s], 0.08 + sin * widths[s], colors[s], 255);
+                    point(wr, side * (xs[s + 1] + cos * widths[s + 1]), ys[s + 1], 0.08 + sin * widths[s + 1],
+                            colors[s + 1], 255);
+                }
+                end();
+            }
+        }
+    }
+
+    private void ears(float time) {
+        // Short twitch every few seconds
+        double twitch = time % 4F < 0.3F ? Math.sin(time % 4F / 0.3F * Math.PI) * 0.05 : 0;
+        for (int side = -1; side <= 1; side += 2) {
+            double tipX = side * (0.22 + twitch);
+            WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+            point(wr, side * 0.05, 1.86, 0.05, 0x2A2A33, 255);
+            point(wr, side * 0.24, 1.86, 0.05, 0x2A2A33, 255);
+            point(wr, tipX, 2.08 - twitch, 0.05, 0x55556A, 255);
+            point(wr, side * 0.09, 1.88, 0.056, 0xFF9EC4, 255);
+            point(wr, side * 0.21, 1.88, 0.056, 0xFF9EC4, 255);
+            point(wr, tipX * 0.97, 2.02 - twitch, 0.056, 0xFFD1E3, 255);
+            end();
+        }
+    }
+
+    private void wings(float time, float speed) {
+        float flap = (float) Math.sin(time * (2.5F + speed * 5F));
         for (int side = -1; side <= 1; side += 2) {
             GlStateManager.pushMatrix();
-            GlStateManager.translate(side * 0.08, 1.25, -0.18);
-            GlStateManager.rotate(side * (25F + flap), 0F, 1F, 0F);
-            GlStateManager.color(0.7F, 0.4F, 1F, 0.75F);
-            wr.begin(GL11.GL_TRIANGLE_FAN, DefaultVertexFormats.POSITION);
-            wr.pos(0, 0, 0).endVertex();
-            wr.pos(side * 0.35, 0.45, 0).endVertex();
-            wr.pos(side * 1.00, 0.55, 0).endVertex();
-            wr.pos(side * 0.75, 0.10, 0).endVertex();
-            wr.pos(side * 0.85, -0.20, 0).endVertex();
-            wr.pos(side * 0.45, -0.15, 0).endVertex();
-            wr.pos(side * 0.35, -0.50, 0).endVertex();
-            tess.draw();
+            GlStateManager.translate(side * 0.06, 1.28, -0.17);
+            GlStateManager.rotate(side * (28F + flap * (16F + speed * 14F)), 0F, 1F, 0F);
+            // Three layers of feathers, longest at the back
+            for (int layer = 0; layer < 3; layer++) {
+                int count = 11 - layer * 2;
+                double size = 1.0 - layer * 0.24;
+                double z = -0.012 * (2 - layer);
+                for (int i = 0; i < count; i++) {
+                    double along = i / (double) (count - 1);
+                    double rootX = side * along * 0.75 * size;
+                    double rootY = Math.sin(along * Math.PI * 0.8) * 0.32 * size + along * 0.12;
+                    double angle = Math.toRadians(-92 + along * 100) + flap * 0.08 * along;
+                    double length = (0.34 + along * 0.38) * size;
+                    feather(side, rootX, rootY, z, angle, length, 0.075 * size,
+                            rgb(0.72F + (float) along * 0.16F + time * 0.03F, 0.15F + layer * 0.05F, 1F),
+                            rgb(0.68F + (float) along * 0.2F + time * 0.03F, 0.75F - layer * 0.2F, 1F));
+                }
+            }
             GlStateManager.popMatrix();
+        }
+    }
+
+    private void feather(int side, double x, double y, double z, double angle, double length, double width,
+                         int rootColor, int tipColor) {
+        double dx = side * Math.cos(angle);
+        double dy = Math.sin(angle);
+        double px = -dy * width / 2;
+        double py = dx * width / 2;
+        WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+        point(wr, x, y, z, rootColor, 245);
+        point(wr, x + dx * length * 0.3 + px, y + dy * length * 0.3 + py, z, rootColor, 235);
+        point(wr, x + dx * length * 0.8 + px * 0.8, y + dy * length * 0.8 + py * 0.8, z, tipColor, 220);
+        point(wr, x + dx * length, y + dy * length, z, tipColor, 180);
+        point(wr, x + dx * length * 0.8 - px * 0.8, y + dy * length * 0.8 - py * 0.8, z, tipColor, 220);
+        point(wr, x + dx * length * 0.3 - px, y + dy * length * 0.3 - py, z, rootColor, 235);
+        end();
+    }
+
+    private void cape(float time, float speed) {
+        int rows = 14;
+        WorldRenderer wr = begin(GL11.GL_QUADS);
+        for (int row = 0; row < rows; row++) {
+            for (int edge = 0; edge < 4; edge++) {
+                int r = row + (edge >= 2 ? 1 : 0);
+                double x = edge == 0 || edge == 3 ? -0.28 : 0.28;
+                double f = r / (double) rows;
+                double wave = Math.sin(time * (3 + speed * 6) - f * 5) * 0.06 * f;
+                double z = -0.15 - f * (0.1 + speed * 0.55) + wave;
+                double y = 1.39 - f * 0.95 + f * f * speed * 0.3;
+                point(wr, x, y, z, rgb(0.62F + (float) f * 0.25F + time * 0.05F, 0.8F, 1F - (float) f * 0.25F), 245);
+            }
+        }
+        end();
+    }
+
+    private void crystals(float time) {
+        for (int i = 0; i < 4; i++) {
+            double a = time * 1.2 + i * Math.PI / 2;
+            double y = 1.1 + Math.sin(time * 2.5 + i) * 0.18;
+            gem(Math.cos(a) * 0.8, y, Math.sin(a) * 0.8, 0.07, 0.15, rgb(i / 4F + time * 0.1F, 0.7F, 1F));
+        }
+    }
+
+    private void sparkles(float time) {
+        for (int i = 0; i < 28; i++) {
+            double life = (time * 0.45 + i * 0.137) % 1.0;
+            double a = i * 2.4 + time * 0.8;
+            double r = 0.45 + 0.2 * Math.sin(i * 1.7);
+            double size = 0.028 * Math.sin(life * Math.PI);
+            gem(Math.cos(a) * r, life * 2.1, Math.sin(a) * r, size, size * 2, rgb(i / 28F + time * 0.1F, 0.5F, 1F));
         }
     }
 }

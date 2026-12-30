@@ -25,9 +25,11 @@ import java.util.Deque;
 
 @Mod(modid = "novaclient", name = "Nova Client", version = "1.0", clientSideOnly = true)
 public class NovaClient {
-    static final String[] NAMES = {"FPS", "CPS", "Keystrokes", "Coordinates", "Toggle Sprint", "Ping", "Motion Blur", "Armor HUD", "Zoom (hold C)", "Halo", "Cone Hat", "Wings"};
-    static final boolean[] enabled = {true, true, true, true, false, true, false, true, true, false, false, false};
+    static final String[] NAMES = {"FPS", "CPS", "Keystrokes", "Coordinates", "Toggle Sprint", "Ping", "Motion Blur", "Armor HUD", "Zoom (hold C)", "Halo", "Cone Hat", "Wings", "Crown", "Devil Horns", "Cat Ears", "Cape", "Crystals", "Sparkles"};
+    static final boolean[] enabled = {true, true, true, true, false, true, false, true, true, false, false, false, false, false, false, false, false, false};
     static Configuration config;
+    static final String[] BLUR_LEVELS = {"Low", "Medium", "High"};
+    static int blur;
     // HUD position and size per module; a width of 0 means it has nothing on screen
     static final int[][] pos = {{4, 4}, {4, 15}, {4, 62}, {4, 26}, {4, 37}, {4, 48}, {0, 0}, {4, 132}, {0, 0}};
     static final int[][] size = new int[9][2];
@@ -52,6 +54,7 @@ public class NovaClient {
             pos[i][0] = config.get("positions", NAMES[i] + " x", pos[i][0]).getInt();
             pos[i][1] = config.get("positions", NAMES[i] + " y", pos[i][1]).getInt();
         }
+        blur = Math.max(0, Math.min(2, config.get("modules", "Blur level", 0).getInt()));
         config.save();
         ClientRegistry.registerKeyBinding(zoomKey);
         ClientRegistry.registerKeyBinding(menuKey);
@@ -80,6 +83,23 @@ public class NovaClient {
             mc.gameSettings.fovSetting = oldFov;
             mc.gameSettings.smoothCamera = oldSmooth;
         }
+    }
+
+    static void nextBlurLevel() {
+        blur = (blur + 1) % BLUR_LEVELS.length;
+        config.get("modules", "Blur level", 0).set(blur);
+        config.save();
+        // The tick handler loads the new strength
+        if (enabled[6]) Minecraft.getMinecraft().entityRenderer.stopUseShader();
+    }
+
+    static String[] friends() {
+        return config.get("friends", "list", new String[0]).getStringList();
+    }
+
+    static void saveFriends(String[] names) {
+        config.get("friends", "list", new String[0]).set(names);
+        config.save();
     }
 
     static void toggle(int i) {
@@ -113,7 +133,7 @@ public class NovaClient {
         // The game drops shaders on perspective changes, so reapply when needed
         if (event.phase == TickEvent.Phase.END && enabled[6] && mc.theWorld != null
                 && OpenGlHelper.shadersSupported && !mc.entityRenderer.isShaderActive()) {
-            mc.entityRenderer.loadShader(new ResourceLocation("shaders/post/phosphor.json"));
+            mc.entityRenderer.loadShader(new ResourceLocation("novaclient", "shaders/post/blur" + blur + ".json"));
         }
         if (event.phase == TickEvent.Phase.START && enabled[4] && mc.thePlayer != null && mc.currentScreen == null) {
             KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), true);

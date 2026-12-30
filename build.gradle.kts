@@ -160,6 +160,5 @@ repositories.withType<MavenArtifactRepository>().configureEach {
         }
     }
 }
-}
 tasks.assemble.get().dependsOn(tasks.remapJar)
 

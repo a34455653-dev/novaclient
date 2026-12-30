@@ -1,15 +1,25 @@
 package nova;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.network.NetworkPlayerInfo;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderHelper;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.client.gui.Gui;
+import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.scoreboard.Score;
+import net.minecraft.scoreboard.ScoreObjective;
+import net.minecraft.scoreboard.ScorePlayerTeam;
+import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
@@ -20,26 +30,47 @@ import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.lwjgl.input.Keyboard;
 
+import java.io.File;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 
-@Mod(modid = "novaclient", name = "Nova Client", version = "1.0", clientSideOnly = true)
+@Mod(modid = "novaclient", name = "SEclient", version = "2.0", clientSideOnly = true)
 public class NovaClient {
-    static final String[] NAMES = {"FPS", "CPS", "Keystrokes", "Coordinates", "Toggle Sprint", "Ping", "Motion Blur", "Armor HUD", "Zoom (hold C)", "Halo", "Cone Hat", "Wings", "Crown", "Devil Horns", "Cat Ears", "Cape", "Crystals", "Sparkles"};
-    static final boolean[] enabled = {true, true, true, true, false, true, false, true, true, false, false, false, false, false, false, false, false, false};
+    static final String[] NAMES = {"FPS", "CPS", "Keystrokes", "Coordinates", "Toggle Sprint", "Ping", "Motion Blur",
+            "Armor HUD", "Zoom (hold C)", "Halo", "Cone Hat", "Wings", "Crown", "Devil Horns", "Cat Ears", "Cape",
+            "Crystals", "Sparkles", "Dragon Wings", "Top Hat", "Headphones", "Flame Aura", "Snow Cloud", "Pet Orb",
+            "Custom Scoreboard", "Waypoints", "Cool Title Screen", "Fast Graphics", "No Clouds", "Few Particles",
+            "Flat Lighting", "Hide Far Mobs"};
+    static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
+    static File gameDir;
+
     static final String[] BLUR_LEVELS = {"Low", "Medium", "High"};
+    static final String[] COLORS = {"Purple", "Blue", "Red", "Green", "Pink", "Gold", "Rainbow"};
+    private static final int[] COLOR_VALUES = {0x7C5CFF, 0x2D8CFF, 0xFF4455, 0x2ECC71, 0xFF66C4, 0xF5B301};
     static int blur;
+    static int accent;
+    static int cape;
+    static int keySize = 1;
+    static boolean mouseKeys = true;
+    static boolean spaceKey = true;
+    static boolean scoreNumbers = false;
+
     // HUD position and size per module; a width of 0 means it has nothing on screen
-    static final int[][] pos = {{4, 4}, {4, 15}, {4, 62}, {4, 26}, {4, 37}, {4, 48}, {0, 0}, {4, 132}, {0, 0}};
-    static final int[][] size = new int[9][2];
+    static final int[][] pos = new int[NAMES.length][2];
+    static final int[][] size = new int[NAMES.length][2];
 
     private final Minecraft mc = Minecraft.getMinecraft();
-    private final KeyBinding menuKey = new KeyBinding("Open Nova menu", Keyboard.KEY_RSHIFT, "Nova Client");
-    private final KeyBinding zoomKey = new KeyBinding("Zoom", Keyboard.KEY_C, "Nova Client");
+    private final KeyBinding menuKey = new KeyBinding("Open SEclient menu", Keyboard.KEY_RSHIFT, "SEclient");
+    private final KeyBinding zoomKey = new KeyBinding("Zoom", Keyboard.KEY_C, "SEclient");
+    private final KeyBinding waypointKey = new KeyBinding("Waypoints", Keyboard.KEY_B, "SEclient");
     private boolean zooming;
     private float oldFov;
     private boolean oldSmooth;
+    private ScoreObjective hidden;
+    private int hiddenSlot;
     private final Deque<Long> left = new ArrayDeque<Long>();
     private final Deque<Long> right = new ArrayDeque<Long>();
 
@@ -47,27 +78,134 @@ public class NovaClient {
     public void preInit(FMLPreInitializationEvent event) {
         config = new Configuration(event.getSuggestedConfigurationFile());
         config.load();
+        gameDir = mc.mcDataDir;
+        for (int i : new int[]{0, 1, 2, 3, 5, 7, 8, 24, 25, 26}) enabled[i] = true;
         for (int i = 0; i < NAMES.length; i++) {
             enabled[i] = config.get("modules", NAMES[i], enabled[i]).getBoolean();
         }
-        for (int i = 0; i < pos.length; i++) {
-            pos[i][0] = config.get("positions", NAMES[i] + " x", pos[i][0]).getInt();
-            pos[i][1] = config.get("positions", NAMES[i] + " y", pos[i][1]).getInt();
+        int[][] defaults = {{0, 4, 4}, {1, 4, 15}, {2, 4, 62}, {3, 4, 26}, {4, 4, 37}, {5, 4, 48}, {7, 4, 160},
+                {24, -1, -1}};
+        for (int[] d : defaults) {
+            pos[d[0]][0] = config.get("positions", NAMES[d[0]] + " x", d[1]).getInt();
+            pos[d[0]][1] = config.get("positions", NAMES[d[0]] + " y", d[2]).getInt();
         }
-        blur = Math.max(0, Math.min(2, config.get("modules", "Blur level", 0).getInt()));
+        blur = number("Blur level", 0, BLUR_LEVELS.length);
+        accent = number("Accent", 0, COLORS.length);
+        cape = number("Cape style", 0, Capes.STYLES.length);
+        keySize = number("Key size", 1, 3);
+        mouseKeys = config.get("options", "Mouse keys", true).getBoolean();
+        spaceKey = config.get("options", "Space key", true).getBoolean();
+        scoreNumbers = config.get("options", "Score numbers", false).getBoolean();
         config.save();
-        ClientRegistry.registerKeyBinding(zoomKey);
+        Capes.makeFolder();
         ClientRegistry.registerKeyBinding(menuKey);
+        ClientRegistry.registerKeyBinding(zoomKey);
+        ClientRegistry.registerKeyBinding(waypointKey);
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new Cosmetics());
+        MinecraftForge.EVENT_BUS.register(new Waypoints());
+    }
+
+    private static int number(String key, int fallback, int count) {
+        return Math.max(0, Math.min(count - 1, config.get("options", key, fallback).getInt()));
+    }
+
+    static void saveOption(String key, int value) {
+        config.get("options", key, 0).set(value);
+        config.save();
+    }
+
+    static void saveOption(String key, boolean value) {
+        config.get("options", key, false).set(value);
+        config.save();
+    }
+
+    static int accentColor() {
+        if (accent < COLOR_VALUES.length) return 0xFF000000 | COLOR_VALUES[accent];
+        return java.awt.Color.HSBtoRGB((Minecraft.getSystemTime() % 4000L) / 4000F, 0.7F, 1F);
     }
 
     static void savePositions() {
         for (int i = 0; i < pos.length; i++) {
+            if (pos[i][0] == 0 && pos[i][1] == 0) continue;
             config.get("positions", NAMES[i] + " x", 0).set(pos[i][0]);
             config.get("positions", NAMES[i] + " y", 0).set(pos[i][1]);
         }
         config.save();
+    }
+
+    static void nextBlurLevel() {
+        blur = (blur + 1) % BLUR_LEVELS.length;
+        saveOption("Blur level", blur);
+        // The tick handler loads the new strength
+        if (enabled[6]) Minecraft.getMinecraft().entityRenderer.stopUseShader();
+    }
+
+    static String[] friends() {
+        return config.get("friends", "list", new String[0]).getStringList();
+    }
+
+    static void saveFriends(String[] names) {
+        config.get("friends", "list", new String[0]).set(names);
+        config.save();
+    }
+
+    static void toggle(int i) {
+        enabled[i] = !enabled[i];
+        config.get("modules", NAMES[i], false).set(enabled[i]);
+        Minecraft mc = Minecraft.getMinecraft();
+        if (i == 4 && !enabled[i]) KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), false);
+        if (i == 6 && !enabled[i]) mc.entityRenderer.stopUseShader();
+        if (i >= 27 && i <= 30) performance(i);
+        config.save();
+    }
+
+    /** Changes a video setting and remembers the old value for when it is switched off. */
+    private static void performance(int i) {
+        GameSettings s = Minecraft.getMinecraft().gameSettings;
+        int current = i == 27 ? (s.fancyGraphics ? 1 : 0) : i == 28 ? s.clouds
+                : i == 29 ? s.particleSetting : s.ambientOcclusion;
+        int value;
+        if (enabled[i]) {
+            config.get("previous", NAMES[i], current).set(current);
+            value = i == 29 ? 2 : 0;
+        } else {
+            value = config.get("previous", NAMES[i], current).getInt();
+        }
+        if (i == 27) s.fancyGraphics = value == 1;
+        else if (i == 28) s.clouds = value;
+        else if (i == 29) s.particleSetting = value;
+        else s.ambientOcclusion = value;
+        s.saveOptions();
+        if (i == 27 || i == 30) Minecraft.getMinecraft().renderGlobal.loadRenderers();
+    }
+
+    @SubscribeEvent
+    public void onGuiOpen(GuiOpenEvent event) {
+        if (enabled[26] && event.gui != null && event.gui.getClass() == GuiMainMenu.class) {
+            event.gui = new TitleScreen();
+        }
+    }
+
+    @SubscribeEvent
+    public void onLiving(RenderLivingEvent.Pre event) {
+        if (enabled[31] && mc.thePlayer != null && !(event.entity instanceof EntityPlayer)
+                && event.entity.getDistanceSqToEntity(mc.thePlayer) > 40 * 40) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public void onKey(InputEvent.KeyInputEvent event) {
+        if (menuKey.isPressed()) mc.displayGuiScreen(new NovaMenu());
+        if (waypointKey.isPressed()) mc.displayGuiScreen(new WaypointScreen(null));
+    }
+
+    @SubscribeEvent
+    public void onMouse(MouseEvent event) {
+        if (!event.buttonstate) return;
+        if (event.button == 0) left.add(System.currentTimeMillis());
+        if (event.button == 1) right.add(System.currentTimeMillis());
     }
 
     private void updateZoom() {
@@ -85,68 +223,105 @@ public class NovaClient {
         }
     }
 
-    static void nextBlurLevel() {
-        blur = (blur + 1) % BLUR_LEVELS.length;
-        config.get("modules", "Blur level", 0).set(blur);
-        config.save();
-        // The tick handler loads the new strength
-        if (enabled[6]) Minecraft.getMinecraft().entityRenderer.stopUseShader();
-    }
-
-    static String[] friends() {
-        return config.get("friends", "list", new String[0]).getStringList();
-    }
-
-    static void saveFriends(String[] names) {
-        config.get("friends", "list", new String[0]).set(names);
-        config.save();
-    }
-
-    static void toggle(int i) {
-        enabled[i] = !enabled[i];
-        config.get("modules", NAMES[i], false).set(enabled[i]);
-        config.save();
-        // Release the sprint key when toggle sprint is switched off
-        if (i == 4 && !enabled[i]) {
-            KeyBinding.setKeyBindState(Minecraft.getMinecraft().gameSettings.keyBindSprint.getKeyCode(), false);
-        }
-        if (i == 6 && !enabled[i]) {
-            Minecraft.getMinecraft().entityRenderer.stopUseShader();
-        }
-    }
-
-    @SubscribeEvent
-    public void onKey(InputEvent.KeyInputEvent event) {
-        if (menuKey.isPressed()) mc.displayGuiScreen(new NovaMenu());
-    }
-
-    @SubscribeEvent
-    public void onMouse(MouseEvent event) {
-        if (!event.buttonstate) return;
-        if (event.button == 0) left.add(System.currentTimeMillis());
-        if (event.button == 1) right.add(System.currentTimeMillis());
-    }
-
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) updateZoom();
-        // The game drops shaders on perspective changes, so reapply when needed
-        if (event.phase == TickEvent.Phase.END && enabled[6] && mc.theWorld != null
-                && OpenGlHelper.shadersSupported && !mc.entityRenderer.isShaderActive()) {
-            mc.entityRenderer.loadShader(new ResourceLocation("novaclient", "shaders/post/blur" + blur + ".json"));
-        }
-        if (event.phase == TickEvent.Phase.START && enabled[4] && mc.thePlayer != null && mc.currentScreen == null) {
+        if (event.phase == TickEvent.Phase.END) {
+            updateZoom();
+            if (enabled[6] && mc.theWorld != null && OpenGlHelper.shadersSupported
+                    && !mc.entityRenderer.isShaderActive()) {
+                mc.entityRenderer.loadShader(new ResourceLocation("novaclient", "shaders/post/blur" + blur + ".json"));
+            }
+        } else if (enabled[4] && mc.thePlayer != null && mc.currentScreen == null) {
             KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), true);
         }
     }
 
+    // Hide the vanilla sidebar for the moment it would be drawn, then put it back
+    @SubscribeEvent
+    public void onOverlayStart(RenderGameOverlayEvent.Pre event) {
+        if (event.type == RenderGameOverlayEvent.ElementType.CHAT) restoreScoreboard();
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        restoreScoreboard();
+        if (!enabled[24] || mc.theWorld == null || mc.thePlayer == null) return;
+        Scoreboard board = mc.theWorld.getScoreboard();
+        int slot = 1;
+        ScorePlayerTeam team = board.getPlayersTeam(mc.thePlayer.getName());
+        if (team != null) {
+            int colour = team.getChatFormat().getColorIndex();
+            if (colour >= 0 && board.getObjectiveInDisplaySlot(3 + colour) != null) slot = 3 + colour;
+        }
+        hidden = board.getObjectiveInDisplaySlot(slot);
+        hiddenSlot = slot;
+        if (hidden != null) board.setObjectiveInDisplaySlot(slot, null);
+    }
+
+    @SubscribeEvent
+    public void onOverlayEnd(RenderGameOverlayEvent.Post event) {
+        if (event.type == RenderGameOverlayEvent.ElementType.ALL) restoreScoreboard();
+    }
+
+    private void restoreScoreboard() {
+        if (hidden == null || mc.theWorld == null) return;
+        ScoreObjective objective = hidden;
+        hidden = null;
+        mc.theWorld.getScoreboard().setObjectiveInDisplaySlot(hiddenSlot, objective);
+        sidebar(objective);
+    }
+
+    private void sidebar(ScoreObjective objective) {
+        Scoreboard board = objective.getScoreboard();
+        List<Score> scores = new ArrayList<Score>();
+        for (Score score : board.getSortedScores(objective)) {
+            if (score.getPlayerName() != null && !score.getPlayerName().startsWith("#")) scores.add(score);
+        }
+        if (scores.size() > 15) scores = scores.subList(scores.size() - 15, scores.size());
+        List<String> lines = new ArrayList<String>();
+        List<String> numbers = new ArrayList<String>();
+        int width = mc.fontRendererObj.getStringWidth(objective.getDisplayName());
+        for (int i = scores.size() - 1; i >= 0; i--) {
+            String name = scores.get(i).getPlayerName();
+            String line = ScorePlayerTeam.formatPlayerName(board.getPlayersTeam(name), name);
+            String number = scoreNumbers ? "\u00a7c" + scores.get(i).getScorePoints() : "";
+            lines.add(line);
+            numbers.add(number);
+            width = Math.max(width, mc.fontRendererObj.getStringWidth(line + "  " + number));
+        }
+        int w = width + 8;
+        int h = lines.size() * 9 + 13;
+        int x = pos[24][0];
+        int y = pos[24][1];
+        if (x < 0) {
+            net.minecraft.client.gui.ScaledResolution res = new net.minecraft.client.gui.ScaledResolution(mc);
+            x = res.getScaledWidth() - w - 2;
+            y = res.getScaledHeight() / 2 - h / 2;
+            if (mc.currentScreen instanceof NovaHudEditor) {
+                pos[24][0] = x;
+                pos[24][1] = y;
+            }
+        }
+        Gui.drawRect(x, y, x + w, y + h, 0x66000000);
+        Gui.drawRect(x, y, x + w, y + 11, 0x66000000);
+        Gui.drawRect(x, y, x + w, y + 1, accentColor());
+        mc.fontRendererObj.drawString(objective.getDisplayName(),
+                x + (w - mc.fontRendererObj.getStringWidth(objective.getDisplayName())) / 2, y + 2, 0xFFFFFF);
+        for (int i = 0; i < lines.size(); i++) {
+            mc.fontRendererObj.drawString(lines.get(i), x + 4, y + 12 + i * 9, 0xFFFFFF);
+            mc.fontRendererObj.drawString(numbers.get(i),
+                    x + w - 3 - mc.fontRendererObj.getStringWidth(numbers.get(i)), y + 12 + i * 9, 0xFFFFFF);
+        }
+        size[24][0] = w;
+        size[24][1] = h;
+    }
+
     @SubscribeEvent
     public void onRender(RenderGameOverlayEvent.Text event) {
-        for (int[] box : size) box[0] = box[1] = 0;
+        for (int i = 0; i < size.length; i++) {
+            if (i != 24) size[i][0] = size[i][1] = 0;
+        }
         if (mc.thePlayer == null || mc.gameSettings.showDebugInfo) return;
         if (enabled[0]) text(0, "FPS: " + Minecraft.getDebugFPS());
         if (enabled[1]) text(1, "CPS: " + count(left) + " | " + count(right));
-        if (enabled[2]) keystrokes(pos[2][0], pos[2][1]);
+        if (enabled[2]) keystrokes();
         if (enabled[3]) text(3, String.format("XYZ: %.1f / %.1f / %.1f",
                 mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ));
         if (enabled[4]) text(4, "[Sprinting: toggled]");
@@ -158,8 +333,10 @@ public class NovaClient {
     }
 
     private void text(int i, String value) {
+        int w = mc.fontRendererObj.getStringWidth(value);
+        Gui.drawRect(pos[i][0] - 2, pos[i][1] - 1, pos[i][0] + w + 2, pos[i][1] + 9, 0x55000000);
         mc.fontRendererObj.drawStringWithShadow(value, pos[i][0], pos[i][1], 0xFFFFFF);
-        size[i][0] = mc.fontRendererObj.getStringWidth(value);
+        size[i][0] = w;
         size[i][1] = 9;
     }
 
@@ -173,8 +350,8 @@ public class NovaClient {
             mc.getRenderItem().renderItemAndEffectIntoGUI(stack, x, y + row * 18);
             RenderHelper.disableStandardItemLighting();
             if (stack.isItemStackDamageable()) {
-                String left = String.valueOf(stack.getMaxDamage() - stack.getItemDamage());
-                mc.fontRendererObj.drawStringWithShadow(left, x + 20, y + row * 18 + 4, 0xFFFFFF);
+                String durability = String.valueOf(stack.getMaxDamage() - stack.getItemDamage());
+                mc.fontRendererObj.drawStringWithShadow(durability, x + 20, y + row * 18 + 4, 0xFFFFFF);
             }
             row++;
         }
@@ -190,20 +367,31 @@ public class NovaClient {
         return clicks.size();
     }
 
-    private void keystrokes(int x, int y) {
-        size[2][0] = 64;
-        size[2][1] = 64;
-        key(mc.gameSettings.keyBindForward, "W", x + 22, y, 20);
-        key(mc.gameSettings.keyBindLeft, "A", x, y + 22, 20);
-        key(mc.gameSettings.keyBindBack, "S", x + 22, y + 22, 20);
-        key(mc.gameSettings.keyBindRight, "D", x + 44, y + 22, 20);
-        key(mc.gameSettings.keyBindJump, "SPACE", x, y + 44, 64);
+    private void keystrokes() {
+        float scale = 0.75F + keySize * 0.25F;
+        int height = 42 + (mouseKeys ? 22 : 0) + (spaceKey ? 16 : 0);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(pos[2][0], pos[2][1], 0);
+        GlStateManager.scale(scale, scale, 1F);
+        key(mc.gameSettings.keyBindForward.isKeyDown(), "W", 22, 0, 20, 20);
+        key(mc.gameSettings.keyBindLeft.isKeyDown(), "A", 0, 22, 20, 20);
+        key(mc.gameSettings.keyBindBack.isKeyDown(), "S", 22, 22, 20, 20);
+        key(mc.gameSettings.keyBindRight.isKeyDown(), "D", 44, 22, 20, 20);
+        int y = 44;
+        if (mouseKeys) {
+            key(mc.gameSettings.keyBindAttack.isKeyDown(), "LMB " + count(left), 0, y, 31, 20);
+            key(mc.gameSettings.keyBindUseItem.isKeyDown(), "RMB " + count(right), 33, y, 31, 20);
+            y += 22;
+        }
+        if (spaceKey) key(mc.gameSettings.keyBindJump.isKeyDown(), "-----", 0, y, 64, 14);
+        GlStateManager.popMatrix();
+        size[2][0] = (int) (64 * scale);
+        size[2][1] = (int) (height * scale);
     }
 
-    private void key(KeyBinding bind, String label, int x, int y, int width) {
-        boolean down = bind.isKeyDown();
-        Gui.drawRect(x, y, x + width, y + 20, down ? 0xAAFFFFFF : 0x77000000);
-        int textX = x + (width - mc.fontRendererObj.getStringWidth(label)) / 2;
-        mc.fontRendererObj.drawString(label, textX, y + 6, down ? 0x000000 : 0xFFFFFF);
+    private void key(boolean down, String label, int x, int y, int w, int h) {
+        Gui.drawRect(x, y, x + w, y + h, down ? accentColor() : 0x77000000);
+        int textX = x + (w - mc.fontRendererObj.getStringWidth(label)) / 2;
+        mc.fontRendererObj.drawString(label, textX, y + (h - 8) / 2, 0xFFFFFF);
     }
 }

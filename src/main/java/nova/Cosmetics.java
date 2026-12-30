@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.lwjgl.opengl.GL11;
@@ -23,7 +24,7 @@ public class Cosmetics {
         if (player != Minecraft.getMinecraft().thePlayer || player.isInvisible() || player.isPlayerSleeping()) return;
         boolean[] on = NovaClient.enabled;
         boolean any = false;
-        for (int i = 9; i < on.length; i++) any |= on[i];
+        for (int i = 9; i <= 23; i++) any |= on[i];
         if (!any) return;
 
         float partial = event.partialRenderTick;
@@ -51,6 +52,7 @@ public class Cosmetics {
         GlStateManager.rotate(-body, 0F, 1F, 0F);
         if (on[11]) wings(time, speed);
         if (on[15]) cape(time, speed);
+        if (on[18]) dragonWings(time, speed);
         GlStateManager.popMatrix();
 
         // Parts that follow the head
@@ -64,10 +66,15 @@ public class Cosmetics {
         if (on[12]) crown(time);
         if (on[13]) horns();
         if (on[14]) ears(time);
+        if (on[19]) topHat(time);
+        if (on[20]) headphones(time);
         GlStateManager.popMatrix();
 
         if (on[16]) crystals(time);
         if (on[17]) sparkles(time);
+        if (on[21]) flames(time);
+        if (on[22]) snow(time);
+        if (on[23]) pet(time);
 
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.color(1F, 1F, 1F, 1F);
@@ -258,20 +265,174 @@ public class Cosmetics {
     }
 
     private void cape(float time, float speed) {
-        int rows = 14;
-        WorldRenderer wr = begin(GL11.GL_QUADS);
-        for (int row = 0; row < rows; row++) {
-            for (int edge = 0; edge < 4; edge++) {
-                int r = row + (edge >= 2 ? 1 : 0);
-                double x = edge == 0 || edge == 3 ? -0.28 : 0.28;
-                double f = r / (double) rows;
-                double wave = Math.sin(time * (3 + speed * 6) - f * 5) * 0.06 * f;
-                double z = -0.15 - f * (0.1 + speed * 0.55) + wave;
-                double y = 1.39 - f * 0.95 + f * f * speed * 0.3;
-                point(wr, x, y, z, rgb(0.62F + (float) f * 0.25F + time * 0.05F, 0.8F, 1F - (float) f * 0.25F), 245);
+        boolean image = NovaClient.cape == Capes.STYLES.length - 1;
+        ResourceLocation texture = image ? Capes.customTexture() : null;
+        WorldRenderer wr;
+        if (texture != null) {
+            GlStateManager.enableTexture2D();
+            GlStateManager.color(1F, 1F, 1F, 1F);
+            Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
+            wr = Tessellator.getInstance().getWorldRenderer();
+            wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+        } else {
+            wr = begin(GL11.GL_QUADS);
+        }
+        int frames = Capes.frames();
+        int frame = (int) (time * 10) % frames;
+        for (int row = 0; row < 16; row++) {
+            for (int col = 0; col < 10; col++) {
+                for (int corner = 0; corner < 4; corner++) {
+                    int cx = col + (corner == 1 || corner == 2 ? 1 : 0);
+                    int cy = row + (corner >= 2 ? 1 : 0);
+                    double f = cy / 16.0;
+                    double wave = Math.sin(time * (3 + speed * 6) - f * 5 + cx * 0.15) * 0.06 * f;
+                    double x = 0.28 - cx * 0.056;
+                    double y = 1.39 - f * 0.95 + f * f * speed * 0.3;
+                    double z = -0.15 - f * (0.1 + speed * 0.55) + wave;
+                    if (texture != null) {
+                        wr.pos(x, y, z).tex(cx / 10.0, (frame + f) / frames).endVertex();
+                    } else {
+                        point(wr, x, y, z, Capes.color(image ? 0 : NovaClient.cape, cx, cy, time), 245);
+                    }
+                }
             }
         }
         end();
+        if (texture != null) GlStateManager.disableTexture2D();
+    }
+
+    private void dragonWings(float time, float speed) {
+        float flap = (float) Math.sin(time * (2F + speed * 4F));
+        double[][] tips = {{1.25, 0.55}, {1.20, -0.05}, {0.85, -0.45}, {0.40, -0.55}};
+        for (int side = -1; side <= 1; side += 2) {
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(side * 0.07, 1.25, -0.19);
+            GlStateManager.rotate(side * (25F + flap * (20F + speed * 10F)), 0F, 1F, 0F);
+            double ex = side * 0.55;
+            double ey = 0.50;
+            // Skin stretched between the bones
+            for (int i = 0; i < tips.length - 1; i++) {
+                double mx = side * (tips[i][0] + tips[i + 1][0]) * 0.42;
+                double my = (tips[i][1] + tips[i + 1][1]) * 0.42 + 0.08;
+                WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+                point(wr, ex, ey, 0, 0x5A0A14, 240);
+                point(wr, side * tips[i][0], tips[i][1], 0, 0xC0182B, 215);
+                point(wr, mx, my, 0, 0xFF5530, 190);
+                point(wr, side * tips[i + 1][0], tips[i + 1][1], 0, 0xC0182B, 215);
+                end();
+            }
+            WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+            point(wr, 0, 0, 0, 0x3A0008, 240);
+            point(wr, ex, ey, 0, 0x5A0A14, 240);
+            point(wr, side * tips[3][0], tips[3][1], 0, 0xC0182B, 215);
+            end();
+            bone(0, 0, ex, ey, 0.05);
+            for (double[] tip : tips) bone(ex, ey, side * tip[0], tip[1], 0.028);
+            bone(ex, ey, ex + side * 0.05, ey + 0.20, 0.03);
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private void bone(double x1, double y1, double x2, double y2, double width) {
+        double length = Math.hypot(x2 - x1, y2 - y1);
+        double px = -(y2 - y1) / length * width;
+        double py = (x2 - x1) / length * width;
+        WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+        point(wr, x1 + px, y1 + py, -0.005, 0x1A0A0E, 255);
+        point(wr, x1 - px, y1 - py, -0.005, 0x1A0A0E, 255);
+        point(wr, x2, y2, -0.005, 0x6B2A30, 255);
+        end();
+    }
+
+    private void cylinder(double y1, double y2, double radius, int bottom, int top) {
+        WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+        for (int i = 0; i <= 32; i++) {
+            double a = i * Math.PI / 16;
+            point(wr, Math.cos(a) * radius, y1, Math.sin(a) * radius, bottom, 255);
+            point(wr, Math.cos(a) * radius, y2, Math.sin(a) * radius, top, 255);
+        }
+        end();
+    }
+
+    private void topHat(float time) {
+        ring(1.87, 0.0, 0.40, 0x15151C, 255, 255);
+        cylinder(1.87, 2.25, 0.24, 0x101016, 0x33333F);
+        cylinder(1.89, 1.96, 0.245, NovaClient.accentColor() & 0xFFFFFF, NovaClient.accentColor() & 0xFFFFFF);
+        ring(2.25, 0.0, 0.24, 0x2A2A36, 255, 255);
+        gem(0, 1.925, 0.255, 0.025, 0.035, 0xFFD23F);
+    }
+
+    private void headphones(float time) {
+        int color = NovaClient.accentColor() & 0xFFFFFF;
+        WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+        for (int i = 0; i <= 16; i++) {
+            double a = i * Math.PI / 16;
+            point(wr, Math.cos(a) * 0.29, 1.66 + Math.sin(a) * 0.27, -0.05, 0x22222C, 255);
+            point(wr, Math.cos(a) * 0.29, 1.66 + Math.sin(a) * 0.27, 0.05, 0x44444F, 255);
+        }
+        end();
+        for (int side = -1; side <= 1; side += 2) {
+            gem(side * 0.29, 1.64, 0, 0.085, 0.13, color);
+            // Music bars bouncing beside each ear
+            for (int bar = 0; bar < 3; bar++) {
+                double h = 0.04 + 0.09 * Math.abs(Math.sin(time * (4 + bar) + bar * 2 + side));
+                double x = side * (0.42 + bar * 0.06);
+                wr = begin(GL11.GL_QUADS);
+                point(wr, x, 1.58, 0, color, 220);
+                point(wr, x + side * 0.035, 1.58, 0, color, 220);
+                point(wr, x + side * 0.035, 1.58 + h, 0, 0xFFFFFF, 220);
+                point(wr, x, 1.58 + h, 0, 0xFFFFFF, 220);
+                end();
+            }
+        }
+    }
+
+    private void flames(float time) {
+        for (int i = 0; i < 36; i++) {
+            double life = (time * 0.9 + i * 0.2718) % 1.0;
+            double a = i * 2.39996 + time * 0.3;
+            double r = 0.42 * (1 - life * 0.5);
+            double size = 0.06 * (1 - life);
+            int color = life < 0.3 ? 0xFFF08A : life < 0.65 ? 0xFF8A1E : 0xD62A12;
+            gem(Math.cos(a) * r, life * 1.2, Math.sin(a) * r, size, size * 2.2, color);
+        }
+    }
+
+    private void snow(float time) {
+        for (int i = 0; i < 9; i++) {
+            double a = i * Math.PI * 2 / 9;
+            double r = i % 2 == 0 ? 0.28 : 0.16;
+            gem(Math.cos(a) * r, 2.45 + Math.sin(time + i) * 0.02, Math.sin(a) * r, 0.16, 0.09, 0xB9C4D6);
+        }
+        for (int i = 0; i < 24; i++) {
+            double life = (time * 0.5 + i * 0.173) % 1.0;
+            double a = i * 2.39996;
+            double r = 0.08 + (i % 5) * 0.07;
+            double sway = Math.sin(time * 2 + i) * 0.04;
+            gem(Math.cos(a) * r + sway, 2.35 - life * 1.9, Math.sin(a) * r, 0.018, 0.018, 0xDDF0FF);
+        }
+    }
+
+    private void pet(float time) {
+        double a = time * 0.9;
+        double x = Math.cos(a) * 0.75;
+        double z = Math.sin(a) * 0.75;
+        double y = 1.75 + Math.sin(time * 3) * 0.1;
+        int color = rgb(time * 0.08F, 0.55F, 1F);
+        gem(x, y, z, 0.13, 0.13, color);
+        double flap = Math.sin(time * 14) * 0.08;
+        for (int side = -1; side <= 1; side += 2) {
+            WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+            point(wr, x + side * 0.11, y, z, 0xFFFFFF, 220);
+            point(wr, x + side * 0.30, y + 0.10 + flap, z, color, 180);
+            point(wr, x + side * 0.26, y - 0.05 + flap, z, color, 180);
+            end();
+        }
+        for (int i = 1; i <= 6; i++) {
+            double b = a - i * 0.13;
+            double size = 0.04 * (1 - i / 7.0);
+            gem(Math.cos(b) * 0.75, 1.75 + Math.sin(time * 3 - i * 0.3) * 0.1, Math.sin(b) * 0.75, size, size, color);
+        }
     }
 
     private void crystals(float time) {

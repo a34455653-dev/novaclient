@@ -147,6 +147,13 @@ tasks.shadowJar {
     // If you want to include other dependencies and shadow them, you can relocate them in here
     fun relocate(name: String) = relocate(name, "$baseGroup.deps.$name")
 }
-
+repositories.withType<MavenArtifactRepository>().configureEach {
+    if (url.toString().contains("minecraftforge")) {
+        content {
+            excludeGroup("org.ow2.asm")
+            excludeGroup("com.google.code.findbugs")
+        }
+    }
+}
 tasks.assemble.get().dependsOn(tasks.remapJar)
 

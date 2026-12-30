@@ -152,8 +152,14 @@ repositories.withType<MavenArtifactRepository>().configureEach {
         content {
             excludeGroup("org.ow2.asm")
             excludeGroup("com.google.code.findbugs")
+            excludeGroup("jline")
+            excludeGroup("net.sf.jopt-simple")
+            excludeGroup("net.sf.trove4j")
+            excludeGroupByRegex("com\\.typesafe.*")
+            excludeGroupByRegex("org\\.scala-lang.*")
         }
     }
+}
 }
 tasks.assemble.get().dependsOn(tasks.remapJar)
 

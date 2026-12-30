@@ -25,8 +25,8 @@ import java.util.Deque;
 
 @Mod(modid = "novaclient", name = "Nova Client", version = "1.0", clientSideOnly = true)
 public class NovaClient {
-    static final String[] NAMES = {"FPS", "CPS", "Keystrokes", "Coordinates", "Toggle Sprint", "Ping", "Motion Blur", "Armor HUD", "Zoom (hold C)"};
-    static final boolean[] enabled = {true, true, true, true, false, true, false, true, true};
+    static final String[] NAMES = {"FPS", "CPS", "Keystrokes", "Coordinates", "Toggle Sprint", "Ping", "Motion Blur", "Armor HUD", "Zoom (hold C)", "Halo", "Cone Hat", "Wings"};
+    static final boolean[] enabled = {true, true, true, true, false, true, false, true, true, false, false, false};
     static Configuration config;
     // HUD position and size per module; a width of 0 means it has nothing on screen
     static final int[][] pos = {{4, 4}, {4, 15}, {4, 62}, {4, 26}, {4, 37}, {4, 48}, {0, 0}, {4, 132}, {0, 0}};
@@ -56,6 +56,7 @@ public class NovaClient {
         ClientRegistry.registerKeyBinding(zoomKey);
         ClientRegistry.registerKeyBinding(menuKey);
         MinecraftForge.EVENT_BUS.register(this);
+        MinecraftForge.EVENT_BUS.register(new Cosmetics());
     }
 
     static void savePositions() {

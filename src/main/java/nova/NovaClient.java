@@ -103,6 +103,7 @@ public class NovaClient {
         scoreNumbers = config.get("options", "Score numbers", false).getBoolean();
         Pvp.crosshair = number("Crosshair", 0, Pvp.CROSSHAIRS.length);
         profile = number("Profile", 0, 3);
+        Ui.theme = number("Theme", 0, Ui.THEMES.length);
         config.save();
         Capes.makeFolder();
         MinecraftForge.EVENT_BUS.register(pvp);

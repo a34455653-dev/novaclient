@@ -37,16 +37,16 @@ public class NovaFriends extends GuiScreen {
 
     private void rebuild() {
         buttonList.clear();
-        buttonList.add(new GuiButton(1, width / 2 + 44, 30, 56, 20, "Add"));
+        buttonList.add(new Ui.Button(1, width / 2 + 44, 30, 56, 20, "Add"));
         for (int row = 0; row < PER_PAGE && page * PER_PAGE + row < friends.size(); row++) {
             int y = 56 + row * 22;
-            buttonList.add(new GuiButton(100 + row, width / 2 + 0, y, 44, 20, "Msg"));
-            buttonList.add(new GuiButton(200 + row, width / 2 + 46, y, 60, 20, "Party"));
-            buttonList.add(new GuiButton(300 + row, width / 2 + 108, y, 20, 20, "X"));
+            buttonList.add(new Ui.Button(100 + row, width / 2 + 0, y, 44, 20, "Msg"));
+            buttonList.add(new Ui.Button(200 + row, width / 2 + 46, y, 60, 20, "Party"));
+            buttonList.add(new Ui.Button(300 + row, width / 2 + 108, y, 20, 20, "X"));
         }
-        buttonList.add(new GuiButton(2, width / 2 - 100, height - 28, "Back"));
-        buttonList.add(new GuiButton(3, width / 2 - 154, height - 28, 50, 20, "< Prev"));
-        buttonList.add(new GuiButton(4, width / 2 + 104, height - 28, 50, 20, "Next >"));
+        buttonList.add(new Ui.Button(2, width / 2 - 100, height - 28, "Back"));
+        buttonList.add(new Ui.Button(3, width / 2 - 154, height - 28, 50, 20, "< Prev"));
+        buttonList.add(new Ui.Button(4, width / 2 + 104, height - 28, 50, 20, "Next >"));
     }
 
     private void add() {

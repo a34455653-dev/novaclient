@@ -59,13 +59,13 @@ public class NovaStore extends GuiScreen {
 
     private void rebuild() {
         buttonList.clear();
-        buttonList.add(new GuiButton(100, width / 2 + 44, 30, 56, 20, "Search"));
+        buttonList.add(new Ui.Button(100, width / 2 + 44, 30, 56, 20, "Search"));
         for (int i = 0; i < titles.size(); i++) {
-            buttonList.add(new GuiButton(i, width / 2 - 100, 56 + i * 22, titles.get(i)));
+            buttonList.add(new Ui.Button(i, width / 2 - 100, 56 + i * 22, titles.get(i)));
         }
-        buttonList.add(new GuiButton(101, width / 2 - 100, height - 28, "Back"));
-        buttonList.add(new GuiButton(102, width / 2 - 154, height - 28, 50, 20, "< Prev"));
-        buttonList.add(new GuiButton(103, width / 2 + 104, height - 28, 50, 20, "Next >"));
+        buttonList.add(new Ui.Button(101, width / 2 - 100, height - 28, "Back"));
+        buttonList.add(new Ui.Button(102, width / 2 - 154, height - 28, 50, 20, "< Prev"));
+        buttonList.add(new Ui.Button(103, width / 2 + 104, height - 28, 50, 20, "Next >"));
     }
 
     @Override

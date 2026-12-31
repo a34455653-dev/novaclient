@@ -35,13 +35,13 @@ public class WaypointScreen extends GuiScreen {
             if (entry.startsWith(Waypoints.here())) shown.add(entry);
         }
         buttonList.clear();
-        buttonList.add(new GuiButton(1, width / 2 + 34, 30, 66, 20, "Add here"));
+        buttonList.add(new Ui.Button(1, width / 2 + 34, 30, 66, 20, "Add here"));
         for (int row = 0; row < PER_PAGE && page * PER_PAGE + row < shown.size(); row++) {
-            buttonList.add(new GuiButton(100 + row, width / 2 + 108, 56 + row * 22, 20, 20, "X"));
+            buttonList.add(new Ui.Button(100 + row, width / 2 + 108, 56 + row * 22, 20, 20, "X"));
         }
-        buttonList.add(new GuiButton(2, width / 2 - 100, height - 28, "Back"));
-        buttonList.add(new GuiButton(3, width / 2 - 154, height - 28, 50, 20, "< Prev"));
-        buttonList.add(new GuiButton(4, width / 2 + 104, height - 28, 50, 20, "Next >"));
+        buttonList.add(new Ui.Button(2, width / 2 - 100, height - 28, "Back"));
+        buttonList.add(new Ui.Button(3, width / 2 - 154, height - 28, 50, 20, "< Prev"));
+        buttonList.add(new Ui.Button(4, width / 2 + 104, height - 28, 50, 20, "Next >"));
     }
 
     private void add() {

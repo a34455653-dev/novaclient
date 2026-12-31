@@ -11,6 +11,48 @@ import java.util.Random;
 
 /** Original energy animation used behind the title and loading screens. */
 final class Fx {
+    /** Night sky, drifting snowfall in three depths, hills and pine trees. */
+    static void snow(int width, int height, float time) {
+        Sky.gradient(width, height);
+        for (int i = 0; i < 40; i++) {
+            int alpha = 90 + (int) (90 * Math.sin(time * 1.5 + i * 7));
+            Gui.drawRect((i * 131) % width, (i * 37) % (height / 2), (i * 131) % width + 1,
+                    (i * 37) % (height / 2) + 1, Math.max(0, alpha) << 24 | 0xFFFFFF);
+        }
+        Ui.round(width - 66, 16, 30, 30, 15, 0x30CFE4FF);
+        Ui.round(width - 61, 21, 20, 20, 10, 0xFFEAF4FF);
+        for (int x = 0; x < width; x += 2) {
+            int far = (int) (height * 0.76 + Math.sin(x * 0.018) * 14 + Math.sin(x * 0.05) * 4);
+            Gui.drawRect(x, far, x + 2, height, 0xFF3D5578);
+        }
+        for (int x = 14; x < width; x += 46) {
+            pine(x + (x * 7) % 17, (int) (height * 0.83 + Math.sin(x * 0.03) * 8), 20 + (x * 13) % 16);
+        }
+        for (int x = 0; x < width; x += 2) {
+            int near = (int) (height * 0.86 + Math.sin(x * 0.025 + 2) * 9);
+            Gui.drawRect(x, near, x + 2, height, 0xFFD9E6F7);
+        }
+        for (int layer = 0; layer < 3; layer++) {
+            for (int i = 0; i < 70; i++) {
+                float speed = 12 + layer * 16 + (i % 5) * 2;
+                float x = (float) ((i * 89 + layer * 37 + Math.sin(time * 0.8 + i) * (6 + layer * 5) + time * 6 * layer)
+                        % width);
+                if (x < 0) x += width;
+                float y = (i * 61 + layer * 23 + time * speed) % (height + 8) - 4;
+                float size = 1F + layer * 0.9F;
+                Ui.round(x, y, size, size, size / 2F, (110 + layer * 60) << 24 | 0xFFFFFF);
+            }
+        }
+    }
+
+    private static void pine(int x, int base, int tall) {
+        for (int i = 0; i < tall; i++) {
+            int half = (i % (tall / 3 + 1)) / 2 + i / 5 + 1;
+            int y = base - tall + i;
+            Gui.drawRect(x - half, y, x + half, y + 1, i % (tall / 3 + 1) == 0 ? 0xFFE8F2FF : 0xFF14263C);
+        }
+    }
+
     static void energy(int width, int height, float time) {
         int accent = NovaClient.accentColor() & 0xFFFFFF;
         Gui.drawRect(0, 0, width, height, 0xFF050309);

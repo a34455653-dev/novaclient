@@ -71,25 +71,25 @@ public class Pvp {
             client.text(34, recent ? String.format("Reach: %.2f", reach) : "Reach: -");
         }
         if (NovaClient.enabled[35]) client.text(35, "Combo: " + combo);
-        if (NovaClient.enabled[33]) potions();
+        if (NovaClient.enabled[33]) potions(client);
     }
 
-    private void potions() {
-        int x = NovaClient.pos[33][0];
-        int y = NovaClient.pos[33][1];
+    private void potions(NovaClient client) {
+        client.begin(33);
         int row = 0;
         int width = 0;
         for (PotionEffect effect : mc.thePlayer.getActivePotionEffects()) {
             String line = StatCollector.translateToLocal(effect.getEffectName())
                     + (effect.getAmplifier() > 0 ? " " + (effect.getAmplifier() + 1) : "")
                     + "  " + Potion.getDurationString(effect);
-            mc.fontRendererObj.drawStringWithShadow(line, x, y + row * 10, 0xFFFFFF);
+            mc.fontRendererObj.drawStringWithShadow(line, 0, row * 10, Style.rgb(33, 0xFFFFFF));
             width = Math.max(width, mc.fontRendererObj.getStringWidth(line));
             row++;
         }
         if (row > 0) {
-            NovaClient.size[33][0] = width;
-            NovaClient.size[33][1] = row * 10;
+            client.end(33, width, row * 10 - 2);
+        } else {
+            GlStateManager.popMatrix();
         }
     }
 

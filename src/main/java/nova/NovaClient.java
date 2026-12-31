@@ -47,7 +47,10 @@ public class NovaClient {
             "Freelook (hold V)", "Custom Nametags", "Hit Particles",
             "Clock", "Direction", "Biome", "Memory Usage", "Speed", "Arrow Counter", "Potion Counter", "Play Time",
             "Server Address", "Day Counter", "Chat Timestamps", "Low Health Alert", "Tool Break Alert",
-            "Static FOV", "Background FPS Saver", "Loading Screen"};
+            "Static FOV", "Background FPS Saver", "Loading Screen",
+            "No Hurt Cam", "Low Fire", "Raw Mouse Input", "Fullbright", "Clear Weather", "Death Location",
+            "TNT Timer", "No Pumpkin Blur", "Butterfly Wings", "Rune Circle", "Orbit Swords", "Planet Rings",
+            "Bunny Ears"};
     static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
     static File gameDir;
@@ -58,6 +61,8 @@ public class NovaClient {
     static int blur;
     static int accent;
     static int cape;
+    static final String[] TITLES = {"Snow", "Energy"};
+    static int titleStyle;
     static int profile;
     static int keySize = 1;
     static boolean mouseKeys = true;
@@ -114,6 +119,9 @@ public class NovaClient {
         scoreNumbers = config.get("options", "Score numbers", false).getBoolean();
         Pvp.crosshair = number("Crosshair", 0, Pvp.CROSSHAIRS.length);
         profile = number("Profile", 0, 3);
+        Style.load();
+        titleStyle = number("Title style", 0, TITLES.length);
+        MinecraftForge.EVENT_BUS.register(new Qol());
         Ui.theme = number("Theme", 0, Ui.THEMES.length);
         config.save();
         Capes.makeFolder();
@@ -205,6 +213,15 @@ public class NovaClient {
         if (i == 6 && !enabled[i]) mc.entityRenderer.stopUseShader();
         if (i == 32 && !enabled[i]) KeyBinding.setKeyBindState(mc.gameSettings.keyBindSneak.getKeyCode(), false);
         if (i >= 27 && i <= 30) performance(i);
+        if (i == 60) {
+            // Remember the brightness so it can be put back
+            if (enabled[i]) {
+                config.get("previous", NAMES[i], 0.5).set((double) mc.gameSettings.gammaSetting);
+            } else {
+                mc.gameSettings.gammaSetting = (float) config.get("previous", NAMES[i], 0.5).getDouble();
+                mc.gameSettings.saveOptions();
+            }
+        }
         config.save();
     }
 
@@ -347,9 +364,17 @@ public class NovaClient {
                 pos[24][1] = y;
             }
         }
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, 0);
+        GlStateManager.scale(Style.scale(24), Style.scale(24), 1F);
+        x = 0;
+        y = 0;
+        if (Style.outline[24]) {
+            Gui.drawRect(-1, -1, w + 1, h + 1, 0xFF000000 | Style.rgb(24, accentColor() & 0xFFFFFF));
+        }
         Gui.drawRect(x, y, x + w, y + h, 0x66000000);
         Gui.drawRect(x, y, x + w, y + 11, 0x66000000);
-        Gui.drawRect(x, y, x + w, y + 1, accentColor());
+        Gui.drawRect(x, y, x + w, y + 1, 0xFF000000 | Style.rgb(24, accentColor() & 0xFFFFFF));
         mc.fontRendererObj.drawString(objective.getDisplayName(),
                 x + (w - mc.fontRendererObj.getStringWidth(objective.getDisplayName())) / 2, y + 2, 0xFFFFFF);
         for (int i = 0; i < lines.size(); i++) {
@@ -357,8 +382,9 @@ public class NovaClient {
             mc.fontRendererObj.drawString(numbers.get(i),
                     x + w - 3 - mc.fontRendererObj.getStringWidth(numbers.get(i)), y + 12 + i * 9, 0xFFFFFF);
         }
-        size[24][0] = w;
-        size[24][1] = h;
+        GlStateManager.popMatrix();
+        size[24][0] = (int) (w * Style.scale(24));
+        size[24][1] = (int) (h * Style.scale(24));
     }
 
     @SubscribeEvent
@@ -377,37 +403,58 @@ public class NovaClient {
             NetworkPlayerInfo info = mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID());
             if (info != null) text(5, "Ping: " + info.getResponseTime() + " ms");
         }
-        if (enabled[7]) armor(pos[7][0], pos[7][1]);
+        if (enabled[7]) armor();
         pvp.hud(this);
         extras.hud(this);
     }
 
-    void text(int i, String value) {
-        int w = mc.fontRendererObj.getStringWidth(value);
-        Gui.drawRect(pos[i][0] - 2, pos[i][1] - 1, pos[i][0] + w + 2, pos[i][1] + 9, 0x55000000);
-        mc.fontRendererObj.drawStringWithShadow(value, pos[i][0], pos[i][1], 0xFFFFFF);
-        size[i][0] = w;
-        size[i][1] = 9;
+    void begin(int i) {
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(pos[i][0], pos[i][1], 0);
+        GlStateManager.scale(Style.scale(i), Style.scale(i), 1F);
     }
 
-    private void armor(int x, int y) {
+    void end(int i, int w, int h) {
+        if (Style.outline[i]) {
+            int color = 0xFF000000 | Style.rgb(i, accentColor() & 0xFFFFFF);
+            Gui.drawRect(-3, -3, w + 3, -2, color);
+            Gui.drawRect(-3, h + 1, w + 3, h + 2, color);
+            Gui.drawRect(-3, -2, -2, h + 1, color);
+            Gui.drawRect(w + 2, -2, w + 3, h + 1, color);
+        }
+        GlStateManager.popMatrix();
+        size[i][0] = (int) (w * Style.scale(i));
+        size[i][1] = (int) (h * Style.scale(i));
+    }
+
+    void text(int i, String value) {
+        int w = mc.fontRendererObj.getStringWidth(value);
+        begin(i);
+        Gui.drawRect(-2, -2, w + 2, 9, 0x55000000);
+        mc.fontRendererObj.drawStringWithShadow(value, 0, 0, Style.rgb(i, 0xFFFFFF));
+        end(i, w, 8);
+    }
+
+    private void armor() {
         int row = 0;
+        begin(7);
         // Slot 3 is the helmet, slot 0 the boots
         for (int slot = 3; slot >= 0; slot--) {
             ItemStack stack = mc.thePlayer.inventory.armorInventory[slot];
             if (stack == null) continue;
             RenderHelper.enableGUIStandardItemLighting();
-            mc.getRenderItem().renderItemAndEffectIntoGUI(stack, x, y + row * 18);
+            mc.getRenderItem().renderItemAndEffectIntoGUI(stack, 0, row * 18);
             RenderHelper.disableStandardItemLighting();
             if (stack.isItemStackDamageable()) {
                 String durability = String.valueOf(stack.getMaxDamage() - stack.getItemDamage());
-                mc.fontRendererObj.drawStringWithShadow(durability, x + 20, y + row * 18 + 4, 0xFFFFFF);
+                mc.fontRendererObj.drawStringWithShadow(durability, 20, row * 18 + 4, Style.rgb(7, 0xFFFFFF));
             }
             row++;
         }
         if (row > 0) {
-            size[7][0] = 44;
-            size[7][1] = row * 18;
+            end(7, 44, row * 18);
+        } else {
+            GlStateManager.popMatrix();
         }
     }
 
@@ -418,7 +465,7 @@ public class NovaClient {
     }
 
     private void keystrokes() {
-        float scale = 0.75F + keySize * 0.25F;
+        float scale = (0.75F + keySize * 0.25F) * Style.scale(2);
         int height = 42 + (mouseKeys ? 22 : 0) + (spaceKey ? 16 : 0);
         GlStateManager.pushMatrix();
         GlStateManager.translate(pos[2][0], pos[2][1], 0);
@@ -434,13 +481,20 @@ public class NovaClient {
             y += 22;
         }
         if (spaceKey) key(mc.gameSettings.keyBindJump.isKeyDown(), "-----", 0, y, 64, 14);
+        if (Style.outline[2]) {
+            int color = 0xFF000000 | Style.rgb(2, accentColor() & 0xFFFFFF);
+            Gui.drawRect(-3, -3, 67, -2, color);
+            Gui.drawRect(-3, height + 1, 67, height + 2, color);
+            Gui.drawRect(-3, -2, -2, height + 1, color);
+            Gui.drawRect(66, -2, 67, height + 1, color);
+        }
         GlStateManager.popMatrix();
         size[2][0] = (int) (64 * scale);
         size[2][1] = (int) (height * scale);
     }
 
     private void key(boolean down, String label, int x, int y, int w, int h) {
-        Gui.drawRect(x, y, x + w, y + h, down ? accentColor() : 0x77000000);
+        Gui.drawRect(x, y, x + w, y + h, down ? 0xCC000000 | Style.rgb(2, accentColor() & 0xFFFFFF) : 0x77000000);
         int textX = x + (w - mc.fontRendererObj.getStringWidth(label)) / 2;
         mc.fontRendererObj.drawString(label, textX, y + (h - 8) / 2, 0xFFFFFF);
     }

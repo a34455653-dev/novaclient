@@ -31,7 +31,8 @@ public class TitleScreen extends GuiScreen {
         int accent = NovaClient.accentColor() & 0xFFFFFF;
         ResourceLocation background = background();
         if (background == null) {
-            Fx.energy(width, height, time);
+            if (NovaClient.titleStyle == 0) Fx.snow(width, height, time);
+            else Fx.energy(width, height, time);
         } else {
             GlStateManager.color(1F, 1F, 1F, 1F);
             mc.getTextureManager().bindTexture(background);

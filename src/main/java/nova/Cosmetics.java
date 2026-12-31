@@ -24,15 +24,15 @@ public class Cosmetics {
         if (player != Minecraft.getMinecraft().thePlayer || player.isInvisible() || player.isPlayerSleeping()) return;
         boolean[] on = NovaClient.enabled;
         boolean any = false;
-        for (int i = 9; i <= 23; i++) any |= on[i];
+        for (int i = 9; i < on.length; i++) any |= on[i] && Style.isCosmetic(i);
         if (!any) return;
 
-        float partial = event.partialRenderTick;
+        final float partial = event.partialRenderTick;
         float body = lerp(player.prevRenderYawOffset, player.renderYawOffset, partial);
         float head = lerp(player.prevRotationYawHead, player.rotationYawHead, partial);
         float pitch = lerp(player.prevRotationPitch, player.rotationPitch, partial);
-        float time = (Minecraft.getSystemTime() % 3600000L) / 1000F;
-        float speed = Math.min(1F, (float) Math.hypot(player.posX - player.prevPosX, player.posZ - player.prevPosZ) * 4F);
+        final float time = (Minecraft.getSystemTime() % 3600000L) / 1000F;
+        final float speed = Math.min(1F, (float) Math.hypot(player.posX - player.prevPosX, player.posZ - player.prevPosZ) * 4F);
         double sneak = player.isSneaking() ? -0.25 : 0;
 
         GlStateManager.pushMatrix();
@@ -50,9 +50,10 @@ public class Cosmetics {
         // Parts that follow the body
         GlStateManager.pushMatrix();
         GlStateManager.rotate(-body, 0F, 1F, 0F);
-        if (on[11]) wings(time, speed);
-        if (on[15]) cape(time, speed);
-        if (on[18]) dragonWings(time, speed);
+        if (on[11]) part(11, 1.28, -0.17, () -> wings(time, speed));
+        if (on[15]) part(15, 1.39, -0.15, () -> cape(time, speed));
+        if (on[18]) part(18, 1.25, -0.19, () -> dragonWings(time, speed));
+        if (on[65]) part(65, 1.25, -0.18, () -> butterfly(time, speed));
         GlStateManager.popMatrix();
 
         // Parts that follow the head
@@ -61,20 +62,24 @@ public class Cosmetics {
         GlStateManager.translate(0, NECK, 0);
         GlStateManager.rotate(pitch, 1F, 0F, 0F);
         GlStateManager.translate(0, -NECK, 0);
-        if (on[9]) halo(time);
-        if (on[10]) hat(time);
-        if (on[12]) crown(time);
-        if (on[13]) horns();
-        if (on[14]) ears(time);
-        if (on[19]) topHat(time);
-        if (on[20]) headphones(time);
+        if (on[9]) part(9, 2.1, 0, () -> halo(time));
+        if (on[10]) part(10, 1.86, 0, () -> hat(time));
+        if (on[12]) part(12, 1.86, 0, () -> crown(time));
+        if (on[13]) part(13, 1.85, 0, () -> horns());
+        if (on[14]) part(14, 1.86, 0, () -> ears(time));
+        if (on[19]) part(19, 1.87, 0, () -> topHat(time));
+        if (on[20]) part(20, 1.66, 0, () -> headphones(time));
+        if (on[69]) part(69, 1.86, 0, () -> bunny(time));
         GlStateManager.popMatrix();
 
-        if (on[16]) crystals(time);
-        if (on[17]) sparkles(time);
-        if (on[21]) flames(time);
-        if (on[22]) snow(time);
-        if (on[23]) pet(time);
+        if (on[66]) part(66, 0, 0, () -> runes(time));
+        if (on[67]) part(67, 1.2, 0, () -> swords(time));
+        if (on[68]) part(68, 1.1, 0, () -> rings(time));
+        if (on[16]) part(16, 1.1, 0, () -> crystals(time));
+        if (on[17]) part(17, 1.0, 0, () -> sparkles(time));
+        if (on[21]) part(21, 0, 0, () -> flames(time));
+        if (on[22]) part(22, 2.45, 0, () -> snow(time));
+        if (on[23]) part(23, 1.75, 0, () -> pet(time));
 
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.color(1F, 1F, 1F, 1F);
@@ -84,6 +89,130 @@ public class Cosmetics {
         GlStateManager.enableLighting();
         GlStateManager.enableTexture2D();
         GlStateManager.popMatrix();
+    }
+
+    private int tinted = -1;
+
+    /** Draws one cosmetic at its chosen size and colour. */
+    private void part(int module, double y, double z, Runnable draw) {
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(0, y, z);
+        float scale = Style.scale(module);
+        GlStateManager.scale(scale, scale, scale);
+        GlStateManager.translate(0, -y, -z);
+        tinted = Style.color[module] == 0 ? -1 : Style.rgb(module, 0xFFFFFF);
+        current = this;
+        draw.run();
+        tinted = -1;
+        GlStateManager.popMatrix();
+    }
+
+    private static Cosmetics current;
+
+    private void butterfly(float time, float speed) {
+        float flap = (float) Math.sin(time * (4F + speed * 4F));
+        for (int side = -1; side <= 1; side += 2) {
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(side * 0.05, 1.22, -0.18);
+            GlStateManager.rotate(side * (35F + flap * 30F), 0F, 1F, 0F);
+            lobe(side, 0.42, 0.28, 0.50, 0.36, rgb(0.55F + time * 0.05F, 0.8F, 1F));
+            lobe(side, 0.30, -0.26, 0.34, 0.26, rgb(0.85F + time * 0.05F, 0.7F, 1F));
+            gem(side * 0.55, 0.38, 0.01, 0.06, 0.08, 0xFFFFFF);
+            gem(side * 0.34, -0.30, 0.01, 0.04, 0.05, 0xFFF0A0);
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private void lobe(int side, double cx, double cy, double rx, double ry, int edge) {
+        WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+        point(wr, 0, 0, 0, 0x201040, 240);
+        for (int i = 0; i <= 24; i++) {
+            double a = i * Math.PI / 12;
+            double wobble = 1 + 0.08 * Math.sin(a * 5);
+            point(wr, side * (cx + Math.cos(a) * rx * wobble), cy + Math.sin(a) * ry * wobble, 0, edge, 210);
+        }
+        end();
+    }
+
+    private void runes(float time) {
+        int color = NovaClient.accentColor() & 0xFFFFFF;
+        ring(0.03, 0.82, 0.88, color, 230, 230);
+        ring(0.03, 0.52, 0.55, color, 200, 200);
+        ring(0.03, 0.88, 1.10, color, 110, 0);
+        for (int star = 0; star < 2; star++) {
+            WorldRenderer wr = begin(GL11.GL_LINE_LOOP);
+            for (int i = 0; i < 3; i++) {
+                double a = time * 0.8 + star * Math.PI + i * Math.PI * 2 / 3;
+                point(wr, Math.cos(a) * 0.82, 0.035, Math.sin(a) * 0.82, 0xFFFFFF, 220);
+            }
+            end();
+        }
+        for (int i = 0; i < 8; i++) {
+            double a = -time * 0.6 + i * Math.PI / 4;
+            double lift = 0.08 + 0.06 * Math.sin(time * 3 + i);
+            gem(Math.cos(a) * 0.70, lift, Math.sin(a) * 0.70, 0.03, 0.06, color);
+        }
+    }
+
+    private void swords(float time) {
+        for (int i = 0; i < 4; i++) {
+            GlStateManager.pushMatrix();
+            GlStateManager.rotate(time * 70F + i * 90F, 0F, 1F, 0F);
+            GlStateManager.translate(0, 1.15 + Math.sin(time * 2 + i) * 0.12, 0.85);
+            // Blade, edge highlight, guard and grip, pointing down
+            flat(-0.04, -0.28, 0.04, 0.22, 0x9FD8FF, 235);
+            flat(-0.012, -0.28, 0.012, 0.22, 0xFFFFFF, 255);
+            WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+            point(wr, -0.04, -0.28, 0, 0x9FD8FF, 235);
+            point(wr, 0.04, -0.28, 0, 0x9FD8FF, 235);
+            point(wr, 0, -0.40, 0, 0xFFFFFF, 255);
+            end();
+            flat(-0.13, 0.22, 0.13, 0.27, 0xFFC93C, 255);
+            flat(-0.025, 0.27, 0.025, 0.40, 0x6A3D1F, 255);
+            gem(0, 0.43, 0, 0.035, 0.04, 0xFF3355);
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private void flat(double x1, double y1, double x2, double y2, int color, int alpha) {
+        WorldRenderer wr = begin(GL11.GL_QUADS);
+        point(wr, x1, y1, 0, color, alpha);
+        point(wr, x2, y1, 0, color, alpha);
+        point(wr, x2, y2, 0, color, alpha);
+        point(wr, x1, y2, 0, color, alpha);
+        end();
+    }
+
+    private void rings(float time) {
+        for (int i = 0; i < 2; i++) {
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(0, 1.1, 0);
+            GlStateManager.rotate(time * (50F - i * 90F), 0F, 1F, 0F);
+            GlStateManager.rotate(i == 0 ? 20F : -28F, 1F, 0F, 0F);
+            int color = rgb(0.08F + i * 0.5F + time * 0.03F, 0.6F, 1F);
+            ring(0, 0.66 + i * 0.12, 0.74 + i * 0.12, color, 220, 90);
+            gem(0.70 + i * 0.12, 0, 0, 0.06, 0.06, 0xFFFFFF);
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private void bunny(float time) {
+        for (int side = -1; side <= 1; side += 2) {
+            double sway = Math.sin(time * 2.5 + side) * 0.04;
+            double flop = side > 0 && time % 5F < 0.8F ? Math.sin(time % 5F / 0.8F * Math.PI) * 0.16 : 0;
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+            point(wr, side * 0.12, 1.86, 0.02, 0xFFFFFF, 255);
+            point(wr, side * 0.05, 2.02, 0.02, 0xF2F2F8, 255);
+            point(wr, side * (0.09 + sway), 2.30 - flop * 0.4, 0.02, 0xF2F2F8, 255);
+            point(wr, side * (0.16 + sway + flop), 2.34 - flop, 0.02, 0xFFFFFF, 255);
+            point(wr, side * 0.21, 2.03, 0.02, 0xDDDDE8, 255);
+            end();
+            wr = begin(GL11.GL_TRIANGLES);
+            point(wr, side * 0.13, 1.91, 0.027, 0xFF9EC4, 255);
+            point(wr, side * 0.09, 2.08, 0.027, 0xFFC4DC, 255);
+            point(wr, side * (0.14 + sway + flop * 0.6), 2.25 - flop * 0.7, 0.027, 0xFFC4DC, 255);
+            end();
+        }
     }
 
     private static float lerp(float from, float to, float t) {
@@ -108,6 +237,13 @@ public class Cosmetics {
     }
 
     private static void point(WorldRenderer wr, double x, double y, double z, int color, int alpha) {
+        if (current != null && current.tinted >= 0) {
+            // Keep the shading of the original colour, in the chosen hue
+            int light = Math.max((color >> 16) & 255, Math.max((color >> 8) & 255, color & 255));
+            int r = ((current.tinted >> 16) & 255) * light / 255;
+            int g = ((current.tinted >> 8) & 255) * light / 255;
+            color = (r << 16) | (g << 8) | ((current.tinted & 255) * light / 255);
+        }
         wr.pos(x, y, z).color((color >> 16) & 255, (color >> 8) & 255, color & 255, alpha).endVertex();
     }
 

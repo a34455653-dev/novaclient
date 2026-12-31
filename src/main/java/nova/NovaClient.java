@@ -44,7 +44,10 @@ public class NovaClient {
             "Custom Scoreboard", "Waypoints", "Cool Title Screen", "Fast Graphics", "No Clouds", "Few Particles",
             "Flat Lighting", "Hide Far Mobs",
             "Toggle Sneak", "Potion Effects", "Reach Display", "Combo Counter", "Custom Crosshair", "Block Overlay",
-            "Freelook (hold V)", "Custom Nametags", "Hit Particles"};
+            "Freelook (hold V)", "Custom Nametags", "Hit Particles",
+            "Clock", "Direction", "Biome", "Memory Usage", "Speed", "Arrow Counter", "Potion Counter", "Play Time",
+            "Server Address", "Day Counter", "Chat Timestamps", "Low Health Alert", "Tool Break Alert",
+            "Static FOV", "Background FPS Saver", "Loading Screen"};
     static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
     static File gameDir;
@@ -71,6 +74,7 @@ public class NovaClient {
     private final KeyBinding waypointKey = new KeyBinding("Waypoints", Keyboard.KEY_B, "SEclient");
     private final Pvp pvp = new Pvp();
     private final Visuals visuals = new Visuals();
+    private final Extras extras = new Extras();
     private boolean zooming;
     private float oldFov;
     private boolean oldSmooth;
@@ -84,7 +88,7 @@ public class NovaClient {
         config = new Configuration(event.getSuggestedConfigurationFile());
         config.load();
         gameDir = mc.mcDataDir;
-        for (int i : new int[]{0, 1, 2, 3, 5, 7, 8, 24, 25, 26}) enabled[i] = true;
+        for (int i : new int[]{0, 1, 2, 3, 5, 7, 8, 24, 25, 26, 56}) enabled[i] = true;
         for (int i = 0; i < NAMES.length; i++) {
             enabled[i] = config.get("modules", NAMES[i], enabled[i]).getBoolean();
         }
@@ -94,6 +98,13 @@ public class NovaClient {
             pos[d[0]][0] = config.get("positions", NAMES[d[0]] + " x", d[1]).getInt();
             pos[d[0]][1] = config.get("positions", NAMES[d[0]] + " y", d[2]).getInt();
         }
+        // Extra info lines start in their own column
+        for (int i = 41; i <= 50; i++) {
+            pos[i][0] = config.get("positions", NAMES[i] + " x", 180).getInt();
+            pos[i][1] = config.get("positions", NAMES[i] + " y", 4 + (i - 41) * 11).getInt();
+        }
+        Extras.mobDistance = number("Mob range", 1, Extras.MOB_DISTANCES.length);
+        MinecraftForge.EVENT_BUS.register(extras);
         blur = number("Blur level", 0, BLUR_LEVELS.length);
         accent = number("Accent", 0, COLORS.length);
         cape = number("Cape style", 0, Capes.STYLES.length);
@@ -227,7 +238,7 @@ public class NovaClient {
     @SubscribeEvent
     public void onLiving(RenderLivingEvent.Pre event) {
         if (enabled[31] && mc.thePlayer != null && !(event.entity instanceof EntityPlayer)
-                && event.entity.getDistanceSqToEntity(mc.thePlayer) > 40 * 40) {
+                && event.entity.getDistanceSqToEntity(mc.thePlayer) > Math.pow(Extras.MOB_DISTANCES[Extras.mobDistance], 2)) {
             event.setCanceled(true);
         }
     }
@@ -368,6 +379,7 @@ public class NovaClient {
         }
         if (enabled[7]) armor(pos[7][0], pos[7][1]);
         pvp.hud(this);
+        extras.hud(this);
     }
 
     void text(int i, String value) {

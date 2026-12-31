@@ -15,7 +15,8 @@ import java.util.function.Supplier;
 /** Sidebar menu with search, descriptions, themes and animated cards. */
 public class NovaMenu extends GuiScreen {
     private static final String[] TABS = {"Mods", "Cosmetics", "Boost", "Settings", "Tools"};
-    private static final int[] MODS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 32, 33, 34, 35, 36, 37, 38, 39, 40, 24, 25, 26};
+    private static final int[] MODS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 32, 33, 34, 35, 36, 37, 38, 39, 40, 24, 25, 26,
+            41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 56};
     private static final String[] ABOUT = {
             "Frames per second", "Left and right clicks per second", "Shows the keys you press",
             "Your position in the world", "Sprint without holding the key", "Your delay to the server",
@@ -28,7 +29,11 @@ public class NovaMenu extends GuiScreen {
             "Minimal particles", "Turns smooth lighting off", "Skips mobs over 40 blocks away",
             "Sneak without holding the key", "Active potions and time left", "Distance of your last hit",
             "Hits in a row", "Your own crosshair style", "Colored outline on blocks", "Hold V to look around",
-            "Styled player names", "Extra particles on hit"};
+            "Styled player names", "Extra particles on hit",
+            "The real time", "Which way you face", "Biome you are in", "Game memory in use", "Blocks per second",
+            "Arrows you carry", "Healing potions you carry", "Time since launch", "IP of this server",
+            "In-game day number", "Time before each message", "Warns under 3 hearts", "Warns at 10% durability",
+            "No zoom when sprinting", "15 FPS while tabbed out", "Animated world loading"};
     private static int tab;
 
     private static final class Item {
@@ -55,6 +60,7 @@ public class NovaMenu extends GuiScreen {
     private int scroll;
     private int left, top, w, h, rows, cardWidth;
     private float tabY = -1;
+    private boolean dragging;
 
     @Override
     public void initGui() {
@@ -62,7 +68,7 @@ public class NovaMenu extends GuiScreen {
         w = Math.min(width - 12, 410);
         h = Math.min(height - 12, 250);
         rows = Math.max(1, (h - 68) / 30);
-        cardWidth = (w - 92 - 18) / 2;
+        cardWidth = (w - 92 - 22) / 2;
         String text = search == null ? "" : search.getText();
         search = new GuiTextField(0, fontRendererObj, 0, 0, 96, 10);
         search.setEnableBackgroundDrawing(false);
@@ -87,14 +93,17 @@ public class NovaMenu extends GuiScreen {
         } else if (tab == 0) {
             for (int i : MODS) module(i);
         } else if (tab == 1) {
-            action(() -> "Cape: " + Capes.STYLES[NovaClient.cape], "Click to change the cape style", () -> {
-                NovaClient.cape = (NovaClient.cape + 1) % Capes.STYLES.length;
-                NovaClient.saveOption("Cape style", NovaClient.cape);
-                Capes.reload();
-            });
+            action(() -> "Cape: " + Capes.STYLES[NovaClient.cape], "See all animated capes",
+                    () -> mc.displayGuiScreen(new CapeScreen(this)));
             for (int i = 9; i <= 23; i++) module(i);
         } else if (tab == 2) {
             for (int i = 27; i <= 31; i++) module(i);
+            module(55);
+            String[] video = Extras.videoLabels();
+            for (int i = 0; i < video.length; i++) {
+                final int index = i;
+                action(() -> Extras.videoLabels()[index], "Video setting", () -> Extras.changeVideo(index));
+            }
         } else if (tab == 3) {
             action(() -> "Theme: " + Ui.THEMES[Ui.theme], "Background style of the client", () -> {
                 Ui.theme = (Ui.theme + 1) % Ui.THEMES.length;
@@ -166,6 +175,24 @@ public class NovaMenu extends GuiScreen {
         else super.keyTyped(c, key);
     }
 
+    /** Puts the middle of the scrollbar thumb under the mouse. */
+    private void dragTo(int mouseY) {
+        float area = rows * 30 - 4;
+        float bar = area * rows / ((items.size() + 1) / 2);
+        float part = (mouseY - top - 34 - bar / 2) / (area - bar);
+        scroll = Math.round(Math.max(0F, Math.min(1F, part)) * maxScroll());
+    }
+
+    @Override
+    protected void mouseClickMove(int mouseX, int mouseY, int button, long time) {
+        if (dragging && maxScroll() > 0) dragTo(mouseY);
+    }
+
+    @Override
+    protected void mouseReleased(int mouseX, int mouseY, int state) {
+        dragging = false;
+    }
+
     private int cardX(int n) {
         return left + 98 + (n % 2) * (cardWidth + 6);
     }
@@ -184,11 +211,8 @@ public class NovaMenu extends GuiScreen {
         left = (width - w) / 2;
         top = (height - h) / 2 + (int) ((1F - ease) * 30);
         int accent = NovaClient.accentColor();
-        int faded = (accent & 0xFFFFFF) | 0x30000000;
 
         drawRect(0, 0, width, height, (int) (ease * 150) << 24);
-        // Soft accent glow around the window
-        Ui.round(left - 3, top - 3, w + 6, h + 6, 14, faded);
         Ui.round(left, top, w, h, 12, Ui.bg());
         Ui.round(left + 4, top + 4, 86, h - 8, 9, Ui.side());
 
@@ -202,8 +226,7 @@ public class NovaMenu extends GuiScreen {
         for (int i = 0; i < TABS.length; i++) {
             int y = top + 38 + i * 22;
             if (tab != i && inside(mouseX, mouseY, left + 10, y, 74, 18)) Ui.round(left + 10, y, 74, 18, 6, Ui.cardHover());
-            Ui.round(left + 16, y + 7, 4, 4, 2, tab == i ? 0xFFFFFFFF : accent);
-            fontRendererObj.drawStringWithShadow(TABS[i], left + 25, y + 5, 0xFFFFFF);
+            fontRendererObj.drawStringWithShadow(TABS[i], left + 18, y + 5, 0xFFFFFF);
         }
 
         boolean searching = !search.getText().trim().isEmpty();
@@ -225,8 +248,8 @@ public class NovaMenu extends GuiScreen {
             if (over) about = item.about;
             item.hover += ((over ? 1F : 0F) - item.hover) * step;
             boolean on = item.state != null && item.state.getAsBoolean();
-            if (on) Ui.round(x - 1, y - 1, cardWidth + 2, 28, 8, (accent & 0xFFFFFF) | 0x90000000);
             Ui.round(x, y, cardWidth, 26, 7, mix(Ui.card(), Ui.cardHover(), item.hover));
+            if (on) Ui.round(x + 2, y + 7, 2, 12, 1, accent);
             String label = fontRendererObj.trimStringToWidth(item.label.get(),
                     cardWidth - (item.state == null ? 14 : 34));
             fontRendererObj.drawStringWithShadow(label, x + 7, y + 9, 0xF0F0F8);
@@ -242,7 +265,8 @@ public class NovaMenu extends GuiScreen {
         if (maxScroll() > 0) {
             float area = rows * 30 - 4;
             float bar = area * rows / ((items.size() + 1) / 2);
-            Ui.round(left + w - 8, top + 34 + (area - bar) * scroll / maxScroll(), 3, bar, 1.5F, accent);
+            Ui.round(left + w - 9, top + 34, 5, area, 2.5F, Ui.card());
+            Ui.round(left + w - 9, top + 34 + (area - bar) * scroll / maxScroll(), 5, bar, 2.5F, accent);
         }
 
         if (tab == 3 && !searching) {
@@ -257,7 +281,7 @@ public class NovaMenu extends GuiScreen {
                         top + h - 18, 0x9999AA);
             }
         } else {
-            String hint = about.isEmpty() ? (tab == 1 ? "Press F5 to see cosmetics" : "Scroll for more") : about;
+            String hint = about.isEmpty() ? (tab == 1 ? "Press F5 to see cosmetics" : "") : about;
             fontRendererObj.drawString(hint, left + 98, top + h - 18, 0x9999AA);
         }
     }
@@ -270,6 +294,11 @@ public class NovaMenu extends GuiScreen {
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
         if (button != 0) return;
+        if (maxScroll() > 0 && inside(mouseX, mouseY, left + w - 12, top + 34, 11, rows * 30 - 4)) {
+            dragging = true;
+            dragTo(mouseY);
+            return;
+        }
         for (int i = 0; i < TABS.length; i++) {
             if (inside(mouseX, mouseY, left + 10, top + 38 + i * 22, 74, 18)) {
                 tab = i;

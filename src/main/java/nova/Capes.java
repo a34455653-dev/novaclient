@@ -12,7 +12,7 @@ import java.io.IOException;
 
 /** Built-in animated cape patterns, plus a custom image from the seclient folder. */
 final class Capes {
-    static final String[] STYLES = {"Rainbow", "Galaxy", "Fire", "Matrix", "Ocean", "Lava", "SE Logo", "Custom"};
+    static final String[] STYLES = {"Rainbow", "Galaxy", "Fire", "Matrix", "Ocean", "Lava", "SE Logo", "Aurora", "Storm", "Starfall", "Sunset", "Custom"};
     private static ResourceLocation custom;
     private static int frames = 1;
     private static boolean tried;
@@ -82,9 +82,24 @@ final class Capes {
             case 5:
                 float blob = (float) (Math.sin(x * 0.9 + time) + Math.sin(y * 0.7 - time * 1.4));
                 return hsb(0.02F + Math.max(0F, blob) * 0.06F, 1F, blob > 0 ? 1F : 0.25F);
-            default:
+            case 7:
+                return hsb(0.38F + (float) Math.sin(u * 3 + time) * 0.14F, 0.75F,
+                        0.2F + 0.8F * Math.max(0F, (float) Math.sin(v * 5 - time * 2 + u * 4)));
+            case 8:
+                double bolt = 0.5 + Math.sin(v * 17 + Math.floor(time * 6) * 2.3) * 0.22;
+                if (Math.abs(u - bolt) < 0.08 && time % 1.3F < 0.5F) return 0xFFFFFF;
+                return hsb(0.66F, 0.7F, 0.22F + wave * 0.06F);
+            case 9:
+                float fall = (v - time * 0.7F + noise) % 1F;
+                if (fall < 0) fall += 1F;
+                return noise > 0.6F && fall > 0.8F ? 0xFFF4C0 : hsb(0.68F, 0.8F, 0.18F + 0.12F * v);
+            case 10:
+                return hsb((0.92F + v * 0.22F + (float) Math.sin(time) * 0.04F) % 1F, 0.8F, 1F - v * 0.25F);
+            case 6:
                 if (LOGO[Math.min(15, y)].charAt(Math.min(9, x)) == '#') return 0xFFFFFF;
                 return NovaClient.accentColor() & 0xFFFFFF;
+            default:
+                return 0xFFFFFF;
         }
     }
 

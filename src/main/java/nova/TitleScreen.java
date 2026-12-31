@@ -14,6 +14,7 @@ import java.io.IOException;
 public class TitleScreen extends GuiScreen {
     private static final String[] BUTTONS = {"Singleplayer", "Multiplayer", "Options", "Mods", "Quit"};
     private final long openedAt = Minecraft.getSystemTime();
+    private static long introStart;
     private final float[] hover = new float[BUTTONS.length];
 
     @Override
@@ -21,17 +22,7 @@ public class TitleScreen extends GuiScreen {
         float time = (Minecraft.getSystemTime() % 3600000L) / 1000F;
         float in = Math.min(1F, (Minecraft.getSystemTime() - openedAt) / 700F);
         int accent = NovaClient.accentColor() & 0xFFFFFF;
-        drawGradientRect(0, 0, width, height, 0xFF07070D, 0xFF1A1030);
-        drawGradientRect(0, height / 2, width, height, accent, 0x66000000 | accent);
-
-        // Drifting particles
-        for (int i = 0; i < 90; i++) {
-            float speed = 6 + (i % 7) * 4;
-            int x = (int) ((i * 97 + Math.sin(time * 0.5 + i) * 14 + width) % width);
-            int y = height - (int) ((i * 53 + time * speed) % height);
-            int alpha = 60 + (int) (60 * (1 + Math.sin(time * 2 + i)));
-            drawRect(x, y, x + 1 + i % 2, y + 1 + i % 2, (alpha << 24) | (i % 3 == 0 ? accent : 0xFFFFFF));
-        }
+        Fx.energy(width, height, time);
 
         int logoY = height / 4 - 24 + (int) (Math.sin(time * 1.5) * 3) - (int) ((1F - in) * 30);
         GlStateManager.pushMatrix();
@@ -53,7 +44,31 @@ public class TitleScreen extends GuiScreen {
             NovaMenu.rounded(x - grow, y, 180 + grow * 2, 20, over ? 0xCC000000 | accent : 0x99101018);
             drawCenteredString(fontRendererObj, BUTTONS[i], x + 90, y + 6, 0xFFFFFF);
         }
+        intro();
         drawString(fontRendererObj, "SEclient 2.0 - Right Shift in game", 4, height - 11, 0xAAAAAA);
+    }
+
+    /** Plays once per launch: a black screen with a filling bar that fades into the menu. */
+    private void intro() {
+        if (introStart == 0) introStart = Minecraft.getSystemTime();
+        float t = (Minecraft.getSystemTime() - introStart) / 2600F;
+        if (t >= 1F) return;
+        int alpha = t < 0.75F ? 255 : (int) (255 * (1F - t) * 4);
+        // Very low alpha text would render fully opaque, so stop before that
+        if (alpha < 8) return;
+        drawRect(0, 0, width, height, alpha << 24);
+        GlStateManager.enableBlend();
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(width / 2F, height / 2F - 24, 0);
+        float zoom = 3F + Math.min(1F, t * 2F) * 2F;
+        GlStateManager.scale(zoom, zoom, 1F);
+        fontRendererObj.drawString("SEclient", -fontRendererObj.getStringWidth("SEclient") / 2, 0,
+                (alpha << 24) | 0xFFFFFF);
+        GlStateManager.popMatrix();
+        int accent = NovaClient.accentColor() & 0xFFFFFF;
+        Ui.round(width / 2 - 70, height / 2 + 30, 140, 4, 2, (alpha / 4 << 24) | 0xFFFFFF);
+        Ui.round(width / 2 - 70, height / 2 + 30, Math.max(4F, 140 * Math.min(1F, t / 0.7F)), 4, 2,
+                (alpha << 24) | accent);
     }
 
     @Override

@@ -1,0 +1,79 @@
+package nova;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+/** What one player is wearing. */
+final class Look {
+    final boolean[] on;
+    final int[] size;
+    final int[] color;
+    int cape;
+    boolean slim;
+    String skinLink = "";
+    String capeLink = "";
+
+    Look(int modules) {
+        on = new boolean[modules];
+        size = new int[modules];
+        color = new int[modules];
+    }
+
+    static boolean isCosmetic(int i) {
+        return (i >= 9 && i <= 23) || i >= 65;
+    }
+
+    String encode(String name) {
+        JsonObject o = new JsonObject();
+        o.addProperty("se", 1);
+        o.addProperty("name", name);
+        JsonArray worn = new JsonArray();
+        for (int i = 0; i < on.length; i++) {
+            if (!on[i] || !isCosmetic(i)) continue;
+            JsonArray item = new JsonArray();
+            item.add(new com.google.gson.JsonPrimitive(i));
+            item.add(new com.google.gson.JsonPrimitive(size[i]));
+            item.add(new com.google.gson.JsonPrimitive(color[i]));
+            worn.add(item);
+        }
+        o.add("worn", worn);
+        o.addProperty("cape", cape);
+        o.addProperty("slim", slim);
+        o.addProperty("skin", skinLink);
+        o.addProperty("capeImage", capeLink);
+        return o.toString();
+    }
+
+    /** Reads a message from someone else. Returns null for anything that does not fit. */
+    static Object[] decode(String text, int modules, int sizes, int colors, int capes) {
+        try {
+            JsonObject o = new JsonParser().parse(text).getAsJsonObject();
+            if (o.get("se").getAsInt() != 1) return null;
+            String name = o.get("name").getAsString();
+            if (!name.matches("[A-Za-z0-9_]{1,16}")) return null;
+            Look look = new Look(modules);
+            for (int i = 0; i < modules; i++) look.size[i] = Math.min(2, sizes - 1);
+            for (JsonElement e : o.getAsJsonArray("worn")) {
+                JsonArray item = e.getAsJsonArray();
+                int i = item.get(0).getAsInt();
+                if (i < 0 || i >= modules || !isCosmetic(i)) continue;
+                look.on[i] = true;
+                look.size[i] = clamp(item.get(1).getAsInt(), sizes);
+                look.color[i] = clamp(item.get(2).getAsInt(), colors);
+            }
+            look.cape = clamp(o.get("cape").getAsInt(), capes);
+            look.slim = o.get("slim").getAsBoolean();
+            look.skinLink = o.get("skin").getAsString();
+            look.capeLink = o.get("capeImage").getAsString();
+            return new Object[]{name, look};
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static int clamp(int value, int count) {
+        return Math.max(0, Math.min(count - 1, value));
+    }
+}

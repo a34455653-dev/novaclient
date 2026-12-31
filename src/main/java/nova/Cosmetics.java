@@ -14,17 +14,30 @@ import org.lwjgl.opengl.GL11;
 
 import java.awt.Color;
 
-/** Animated cosmetics drawn on your own player. Only you can see them. */
+/** Animated cosmetics, drawn on you and on other SEclient players. */
 public class Cosmetics {
     private static final double NECK = 1.41;
 
     @SubscribeEvent
     public void onRender(RenderPlayerEvent.Post event) {
         EntityPlayer player = event.entityPlayer;
-        if (player != Minecraft.getMinecraft().thePlayer || player.isInvisible() || player.isPlayerSleeping()) return;
-        boolean[] on = NovaClient.enabled;
+        if (player.isInvisible() || player.isPlayerSleeping()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        boolean self = player == mc.thePlayer;
+        Sync.Remote remote = null;
+        if (!self) {
+            if (!Sync.enabled || mc.thePlayer == null || player.getDistanceSqToEntity(mc.thePlayer) > 48 * 48) return;
+            remote = Sync.players.get(player.getName().toLowerCase());
+            if (remote == null) return;
+        }
+        boolean[] on = self ? NovaClient.enabled : remote.look.on;
+        sizes = self ? Style.size : remote.look.size;
+        colors = self ? Style.color : remote.look.color;
+        capeStyle = self ? NovaClient.cape : remote.look.cape;
+        capeImage = self ? (capeStyle == Capes.STYLES.length - 1 ? Capes.customTexture() : null) : remote.capeImage;
+        capeFrames = self ? Capes.frames() : remote.capeFrames;
         boolean any = false;
-        for (int i = 9; i < on.length; i++) any |= on[i] && Style.isCosmetic(i);
+        for (int i = 9; i < on.length; i++) any |= on[i] && Look.isCosmetic(i);
         if (!any) return;
 
         final float partial = event.partialRenderTick;
@@ -92,15 +105,20 @@ public class Cosmetics {
     }
 
     private int tinted = -1;
+    private int[] sizes;
+    private int[] colors;
+    private int capeStyle;
+    private int capeFrames = 1;
+    private ResourceLocation capeImage;
 
     /** Draws one cosmetic at its chosen size and colour. */
     private void part(int module, double y, double z, Runnable draw) {
         GlStateManager.pushMatrix();
         GlStateManager.translate(0, y, z);
-        float scale = Style.scale(module);
+        float scale = Style.SIZES[sizes[module]];
         GlStateManager.scale(scale, scale, scale);
         GlStateManager.translate(0, -y, -z);
-        tinted = Style.color[module] == 0 ? -1 : Style.rgb(module, 0xFFFFFF);
+        tinted = colors[module] == 0 ? -1 : Style.colorValue(colors[module]);
         current = this;
         draw.run();
         tinted = -1;
@@ -401,8 +419,8 @@ public class Cosmetics {
     }
 
     private void cape(float time, float speed) {
-        boolean image = NovaClient.cape == Capes.STYLES.length - 1;
-        ResourceLocation texture = image ? Capes.customTexture() : null;
+        boolean image = capeStyle == Capes.STYLES.length - 1;
+        ResourceLocation texture = image ? capeImage : null;
         WorldRenderer wr;
         if (texture != null) {
             GlStateManager.enableTexture2D();
@@ -413,7 +431,7 @@ public class Cosmetics {
         } else {
             wr = begin(GL11.GL_QUADS);
         }
-        int frames = Capes.frames();
+        int frames = capeFrames;
         int frame = (int) (time * 10) % frames;
         for (int row = 0; row < 16; row++) {
             for (int col = 0; col < 10; col++) {
@@ -428,7 +446,7 @@ public class Cosmetics {
                     if (texture != null) {
                         wr.pos(x, y, z).tex(cx / 10.0, (frame + f) / frames).endVertex();
                     } else {
-                        point(wr, x, y, z, Capes.color(image ? 0 : NovaClient.cape, cx, cy, time), 245);
+                        point(wr, x, y, z, Capes.color(image ? 0 : capeStyle, cx, cy, time), 245);
                     }
                 }
             }

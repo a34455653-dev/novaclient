@@ -34,11 +34,15 @@ final class Style {
 
     /** The chosen colour as 0xRRGGBB, or the fallback when set to Default. */
     static int rgb(int i, int fallback) {
-        if (color[i] == 0) return fallback;
-        if (color[i] == VALUES.length) {
+        return color[i] == 0 ? fallback : colorValue(color[i]);
+    }
+
+    /** A chosen (non-default) colour index as 0xRRGGBB. */
+    static int colorValue(int index) {
+        if (index == VALUES.length) {
             return java.awt.Color.HSBtoRGB((Minecraft.getSystemTime() % 3000L) / 3000F, 0.7F, 1F) & 0xFFFFFF;
         }
-        return VALUES[color[i]];
+        return VALUES[index];
     }
 
     static boolean isHud(int i) {

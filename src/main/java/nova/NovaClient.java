@@ -125,6 +125,8 @@ public class NovaClient {
         Ui.theme = number("Theme", 0, Ui.THEMES.length);
         config.save();
         Capes.makeFolder();
+        Sync.load();
+        MinecraftForge.EVENT_BUS.register(new Sync());
         MinecraftForge.EVENT_BUS.register(pvp);
         Pvp.particle = number("Particle", 0, Pvp.PARTICLES.length);
         Visuals.tagBackground = config.get("options", "Tag background", true).getBoolean();

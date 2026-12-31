@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
-/** Square tile for every module, with search and per-module style settings. */
+/** Card for every module: options button and an on/off button, with tabs along the top. */
 public class NovaMenu extends GuiScreen {
     private static final String[] TABS = {"Mods", "Cosmetics", "QoL", "Boost", "Settings", "Tools"};
     private static final int[] MODS = {0, 1, 2, 3, 5, 6, 7, 8, 33, 34, 35, 36, 37, 38, 39, 40, 24, 25, 63,
@@ -51,7 +51,8 @@ public class NovaMenu extends GuiScreen {
             "See clearly in the dark", "Hides rain and thunder", "Tells where you died", "Countdown above TNT",
             "No pumpkin overlay", "Large flapping wings", "Magic circle at your feet", "Swords that orbit you",
             "Two tilted rings", "Floppy bunny ears"};
-    private static final int TILE = 54;
+    private static final int CARD_W = 92;
+    private static final int CARD_H = 76;
     private static ItemStack[] icons;
     private static int tab;
 
@@ -113,8 +114,8 @@ public class NovaMenu extends GuiScreen {
         Keyboard.enableRepeatEvents(true);
         w = Math.min(width - 12, 430);
         h = Math.min(height - 12, 256);
-        rows = Math.max(1, (h - 52) / (TILE + 6));
-        columns = Math.max(1, (w - 92 - 14) / (TILE + 6));
+        rows = Math.max(1, (h - 60) / (CARD_H + 6));
+        columns = Math.max(1, (w - 20) / (CARD_W + 6));
         String text = search == null ? "" : search.getText();
         search = new GuiTextField(0, fontRendererObj, 0, 0, 80, 10);
         search.setEnableBackgroundDrawing(false);
@@ -139,6 +140,8 @@ public class NovaMenu extends GuiScreen {
         } else if (tab == 0) {
             for (int i : MODS) module(i);
         } else if (tab == 1) {
+            action(Items.skull, () -> "Skins & Sync", "Your skin and what your friends see",
+                    () -> mc.displayGuiScreen(new SyncScreen(this)));
             action(Items.banner, () -> "Capes", "See all animated capes",
                     () -> mc.displayGuiScreen(new CapeScreen(this)));
             for (int i : COSMETICS) module(i);
@@ -233,12 +236,17 @@ public class NovaMenu extends GuiScreen {
         return Math.max(0, totalRows() - rows);
     }
 
-    private int tileX(int n) {
-        return left + 96 + (n % columns) * (TILE + 6);
+    private int cardX(int n) {
+        int used = columns * (CARD_W + 6) - 6;
+        return left + (w - used) / 2 - 3 + (n % columns) * (CARD_W + 6);
     }
 
-    private int tileY(int n) {
-        return top + 32 + (n / columns - scroll) * (TILE + 6);
+    private int cardY(int n) {
+        return top + 48 + (n / columns - scroll) * (CARD_H + 6);
+    }
+
+    private int tabWidth() {
+        return (w - 16) / TABS.length;
     }
 
     @Override
@@ -270,80 +278,94 @@ public class NovaMenu extends GuiScreen {
         int accent = NovaClient.accentColor();
 
         drawRect(0, 0, width, height, (int) (ease * 150) << 24);
-        Ui.round(left, top, w, h, 12, Ui.bg());
-        Ui.round(left + 4, top + 4, 84, h - 8, 9, Ui.side());
-        fontRendererObj.drawStringWithShadow("SE", left + 13, top + 14, accent);
-        fontRendererObj.drawStringWithShadow("client", left + 13 + fontRendererObj.getStringWidth("SE"), top + 14,
+        Ui.round(left, top, w, h, 10, Ui.bg());
+        fontRendererObj.drawStringWithShadow("SE", left + 10, top + 9, accent);
+        fontRendererObj.drawStringWithShadow("client", left + 10 + fontRendererObj.getStringWidth("SE"), top + 9,
                 0xFFFFFF);
-        for (int i = 0; i < TABS.length; i++) {
-            int y = top + 34 + i * 22;
-            if (tab == i) Ui.round(left + 9, y, 74, 18, 6, accent);
-            else if (inside(mouseX, mouseY, left + 9, y, 74, 18)) Ui.round(left + 9, y, 74, 18, 6, Ui.cardHover());
-            fontRendererObj.drawStringWithShadow(TABS[i], left + 17, y + 5, 0xFFFFFF);
-        }
+        button(mouseX, mouseY, left + w - 172, top + 5, 62, 16, "EDIT HUD", Ui.card());
+        Ui.round(left + w - 104, top + 5, 96, 16, 8, Ui.card());
+        search.xPosition = left + w - 95;
+        search.yPosition = top + 9;
+        search.drawTextBox();
+        if (search.getText().isEmpty()) fontRendererObj.drawString("Search", left + w - 88, top + 9, 0x666677);
 
         boolean searching = !search.getText().trim().isEmpty();
-        fontRendererObj.drawStringWithShadow(searching ? "Results" : TABS[tab], left + 96, top + 13, 0xFFFFFF);
-        Ui.round(left + w - 102, top + 7, 94, 18, 9, Ui.card());
-        search.xPosition = left + w - 93;
-        search.yPosition = top + 12;
-        search.drawTextBox();
-        if (search.getText().isEmpty()) fontRendererObj.drawString("Search", left + w - 86, top + 12, 0x666677);
+        Ui.round(left + 8, top + 25, tabWidth() * TABS.length, 17, 5, Ui.side());
+        for (int i = 0; i < TABS.length; i++) {
+            int x = left + 8 + i * tabWidth();
+            boolean selected = tab == i && !searching;
+            if (selected) Ui.round(x, top + 25, tabWidth(), 17, 5, accent);
+            else if (inside(mouseX, mouseY, x, top + 25, tabWidth(), 17)) {
+                Ui.round(x, top + 25, tabWidth(), 17, 5, Ui.cardHover());
+            }
+            drawCenteredString(fontRendererObj, TABS[i].toUpperCase(), x + tabWidth() / 2, top + 30, 0xFFFFFF);
+        }
 
         String about = "";
         for (int n = scroll * columns; n < tiles.size() && n < (scroll + rows) * columns; n++) {
             Tile tile = tiles.get(n);
-            int x = tileX(n);
-            int y = tileY(n);
-            boolean over = inside(mouseX, mouseY, x, y, TILE, TILE);
-            if (over) about = tile.about + (styleable(tile.module) ? " - right-click to style" : "");
+            int x = cardX(n);
+            int y = cardY(n);
+            boolean over = inside(mouseX, mouseY, x, y, CARD_W, CARD_H);
+            if (over) about = tile.about;
             tile.hover += ((over ? 1F : 0F) - tile.hover) * step;
-            boolean on = tile.state != null && tile.state.getAsBoolean();
-            if (on) Ui.round(x - 1, y - 1, TILE + 2, TILE + 2, 9, accent);
-            Ui.round(x, y, TILE, TILE, 8, mix(Ui.card(), Ui.cardHover(), tile.hover));
+            Ui.round(x, y, CARD_W, CARD_H, 6, mix(Ui.card(), Ui.cardHover(), tile.hover));
 
             GlStateManager.pushMatrix();
-            GlStateManager.translate(x + TILE / 2F - 10, y + 6 - tile.hover * 2, 0);
-            GlStateManager.scale(1.25F, 1.25F, 1F);
+            GlStateManager.translate(x + CARD_W / 2F - 12, y + 7 - tile.hover * 2, 0);
+            GlStateManager.scale(1.5F, 1.5F, 1F);
             RenderHelper.enableGUIStandardItemLighting();
             mc.getRenderItem().renderItemAndEffectIntoGUI(tile.icon, 0, 0);
             RenderHelper.disableStandardItemLighting();
             GlStateManager.disableLighting();
             GlStateManager.popMatrix();
 
-            label(tile.label.get(), x + TILE / 2, y + 31);
-            if (tile.state != null) Ui.round(x + 14, y + TILE - 5, TILE - 28, 2, 1, on ? accent : 0xFF4A4A57);
-            if (styleable(tile.module)) fontRendererObj.drawString("...", x + TILE - 11, y, 0xAAAAAA);
+            label(tile.label.get(), x + CARD_W / 2, y + 35);
+            if (styleable(tile.module)) button(mouseX, mouseY, x + 5, y + 46, CARD_W - 10, 12, "OPTIONS", Ui.side());
+            if (tile.state == null) {
+                button(mouseX, mouseY, x + 5, y + 60, CARD_W - 10, 13, "OPEN", accent);
+            } else {
+                boolean on = tile.state.getAsBoolean();
+                button(mouseX, mouseY, x + 5, y + 60, CARD_W - 10, 13, on ? "ENABLED" : "DISABLED",
+                        on ? 0xFF2E9E57 : 0xFFA8323E);
+            }
         }
-        if (tiles.isEmpty()) drawCenteredString(fontRendererObj, "Nothing found", left + (w + 90) / 2, top + 60, 0x888899);
+        if (tiles.isEmpty()) drawCenteredString(fontRendererObj, "Nothing found", left + w / 2, top + 80, 0x888899);
         if (maxScroll() > 0) {
-            float area = rows * (TILE + 6) - 6;
+            float area = rows * (CARD_H + 6) - 6;
             float bar = area * rows / totalRows();
-            Ui.round(left + w - 9, top + 32, 5, area, 2.5F, Ui.card());
-            Ui.round(left + w - 9, top + 32 + (area - bar) * scroll / maxScroll(), 5, bar, 2.5F, accent);
+            Ui.round(left + w - 7, top + 48, 4, area, 2F, Ui.card());
+            Ui.round(left + w - 7, top + 48 + (area - bar) * scroll / maxScroll(), 4, bar, 2F, accent);
         }
         if (tab == 4 && !searching) {
             for (int i = 0; i < NovaClient.COLORS.length; i++) {
-                int x = left + 96 + i * 17;
+                int x = left + 10 + i * 17;
                 int color = i == 6 ? java.awt.Color.HSBtoRGB((now % 3000L) / 3000F, 0.7F, 1F) : swatch(i);
-                if (NovaClient.accent == i) Ui.round(x - 2, top + h - 18, 16, 16, 8, 0xFFFFFFFF);
-                Ui.round(x, top + h - 16, 12, 12, 6, color);
+                if (NovaClient.accent == i) Ui.round(x - 2, top + h - 14, 14, 14, 7, 0xFFFFFFFF);
+                Ui.round(x, top + h - 12, 10, 10, 5, color);
             }
         } else {
-            fontRendererObj.drawString(fontRendererObj.trimStringToWidth(about, w - 100), left + 96, top + h - 13,
+            fontRendererObj.drawString(fontRendererObj.trimStringToWidth(about, w - 20), left + 10, top + h - 11,
                     0x9999AA);
         }
     }
 
-    /** Small text, wrapped onto two lines inside a tile. */
+    /** A flat button with small centred text; lightens under the mouse. */
+    private void button(int mouseX, int mouseY, int x, int y, int bw, int bh, String text, int color) {
+        Ui.round(x, y, bw, bh, 3, inside(mouseX, mouseY, x, y, bw, bh) ? mix(color, 0xFFFFFFFF, 0.18F) : color);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x + bw / 2F, y + bh / 2F - 3, 0);
+        GlStateManager.scale(0.75F, 0.75F, 1F);
+        drawCenteredString(fontRendererObj, text, 0, 0, 0xFFFFFF);
+        GlStateManager.popMatrix();
+    }
+
     private void label(String text, int centre, int y) {
         GlStateManager.pushMatrix();
         GlStateManager.translate(centre, y, 0);
-        GlStateManager.scale(0.75F, 0.75F, 1F);
-        List<String> lines = fontRendererObj.listFormattedStringToWidth(text, (int) ((TILE - 4) / 0.75F));
-        for (int i = 0; i < Math.min(2, lines.size()); i++) {
-            drawCenteredString(fontRendererObj, lines.get(i), 0, i * 10, 0xF0F0F8);
-        }
+        GlStateManager.scale(0.85F, 0.85F, 1F);
+        int max = (int) ((CARD_W - 6) / 0.85F);
+        drawCenteredString(fontRendererObj, fontRendererObj.trimStringToWidth(text, max), 0, 0, 0xF0F0F8);
         GlStateManager.popMatrix();
     }
 
@@ -354,9 +376,9 @@ public class NovaMenu extends GuiScreen {
 
     /** Puts the middle of the scrollbar thumb under the mouse. */
     private void dragTo(int mouseY) {
-        float area = rows * (TILE + 6) - 6;
+        float area = rows * (CARD_H + 6) - 6;
         float bar = area * rows / totalRows();
-        float part = (mouseY - top - 32 - bar / 2) / (area - bar);
+        float part = (mouseY - top - 48 - bar / 2) / (area - bar);
         scroll = Math.round(Math.max(0F, Math.min(1F, part)) * maxScroll());
     }
 
@@ -373,13 +395,17 @@ public class NovaMenu extends GuiScreen {
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
         if (button != 0 && button != 1) return;
-        if (maxScroll() > 0 && inside(mouseX, mouseY, left + w - 12, top + 32, 11, rows * (TILE + 6))) {
+        if (maxScroll() > 0 && inside(mouseX, mouseY, left + w - 10, top + 48, 10, rows * (CARD_H + 6))) {
             dragging = true;
             dragTo(mouseY);
             return;
         }
+        if (inside(mouseX, mouseY, left + w - 172, top + 5, 62, 16)) {
+            mc.displayGuiScreen(new NovaHudEditor(this));
+            return;
+        }
         for (int i = 0; i < TABS.length; i++) {
-            if (inside(mouseX, mouseY, left + 9, top + 34 + i * 22, 74, 18)) {
+            if (inside(mouseX, mouseY, left + 8 + i * tabWidth(), top + 25, tabWidth(), 17)) {
                 tab = i;
                 search.setText("");
                 build();
@@ -388,7 +414,7 @@ public class NovaMenu extends GuiScreen {
         }
         if (tab == 4 && search.getText().trim().isEmpty()) {
             for (int i = 0; i < NovaClient.COLORS.length; i++) {
-                if (inside(mouseX, mouseY, left + 96 + i * 17, top + h - 16, 12, 12)) {
+                if (inside(mouseX, mouseY, left + 10 + i * 17, top + h - 12, 10, 10)) {
                     NovaClient.accent = i;
                     NovaClient.saveOption("Accent", i);
                     return;
@@ -396,13 +422,12 @@ public class NovaMenu extends GuiScreen {
             }
         }
         for (int n = scroll * columns; n < tiles.size() && n < (scroll + rows) * columns; n++) {
-            int x = tileX(n);
-            int y = tileY(n);
-            if (!inside(mouseX, mouseY, x, y, TILE, TILE)) continue;
+            int x = cardX(n);
+            int y = cardY(n);
+            if (!inside(mouseX, mouseY, x, y, CARD_W, CARD_H)) continue;
             Tile tile = tiles.get(n);
-            // The dots in the corner or a right-click open the style settings
-            boolean dots = inside(mouseX, mouseY, x + TILE - 14, y, 14, 10);
-            if (styleable(tile.module) && (button == 1 || dots)) {
+            boolean options = inside(mouseX, mouseY, x + 5, y + 46, CARD_W - 10, 12);
+            if (styleable(tile.module) && (button == 1 || options)) {
                 mc.displayGuiScreen(new StyleScreen(this, tile.module));
             } else if (button == 0) {
                 tile.click.run();

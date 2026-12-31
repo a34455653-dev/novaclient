@@ -1,11 +1,15 @@
 package nova;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiControls;
+import net.minecraft.client.gui.GuiScreenResourcePacks;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -138,6 +142,14 @@ public class NovaMenu extends GuiScreen {
                     () -> mc.displayGuiScreen(new NovaHudEditor(this)));
             action(() -> "Waypoints", "Add and remove saved places",
                     () -> mc.displayGuiScreen(new WaypointScreen(this)));
+            action(() -> "Keybinds", "Change any key, including SEclient's",
+                    () -> mc.displayGuiScreen(new GuiControls(this, mc.gameSettings)));
+            action(() -> "Resource Packs", "Enable and order your packs",
+                    () -> mc.displayGuiScreen(new GuiScreenResourcePacks(this)));
+            action(() -> "Mods Folder", "Add or remove mod files",
+                    () -> OpenGlHelper.openFile(new File(NovaClient.gameDir, "mods")));
+            action(() -> "Client Folder", "Put background.png or cape.png here",
+                    () -> OpenGlHelper.openFile(Capes.folder()));
             action(() -> "Friends", "Message players on this server",
                     () -> mc.displayGuiScreen(new NovaFriends(this)));
             action(() -> "Get Mods", "Download 1.8.9 mods", () -> mc.displayGuiScreen(new NovaStore(this, true)));

@@ -6,8 +6,13 @@ import net.minecraft.client.gui.GuiOptions;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiSelectWorld;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.client.GuiModList;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
 import java.io.IOException;
 
 /** Animated replacement for the main menu. */
@@ -15,6 +20,8 @@ public class TitleScreen extends GuiScreen {
     private static final String[] BUTTONS = {"Singleplayer", "Multiplayer", "Options", "Mods", "Quit"};
     private final long openedAt = Minecraft.getSystemTime();
     private static long introStart;
+    private static ResourceLocation custom;
+    private static boolean loaded;
     private final float[] hover = new float[BUTTONS.length];
 
     @Override
@@ -22,7 +29,14 @@ public class TitleScreen extends GuiScreen {
         float time = (Minecraft.getSystemTime() % 3600000L) / 1000F;
         float in = Math.min(1F, (Minecraft.getSystemTime() - openedAt) / 700F);
         int accent = NovaClient.accentColor() & 0xFFFFFF;
-        Fx.energy(width, height, time);
+        ResourceLocation background = background();
+        if (background == null) {
+            Fx.energy(width, height, time);
+        } else {
+            GlStateManager.color(1F, 1F, 1F, 1F);
+            mc.getTextureManager().bindTexture(background);
+            drawModalRectWithCustomSizedTexture(0, 0, 0, 0, width, height, width, height);
+        }
 
         int logoY = height / 4 - 24 + (int) (Math.sin(time * 1.5) * 3) - (int) ((1F - in) * 30);
         GlStateManager.pushMatrix();
@@ -46,6 +60,23 @@ public class TitleScreen extends GuiScreen {
         }
         intro();
         drawString(fontRendererObj, "SEclient 2.0 - Right Shift in game", 4, height - 11, 0xAAAAAA);
+    }
+
+    /** The player's own seclient/background.png, loaded once per launch. */
+    private ResourceLocation background() {
+        if (loaded) return custom;
+        loaded = true;
+        File file = new File(Capes.folder(), "background.png");
+        try {
+            if (!file.isFile() || file.length() > 16_000_000L) return null;
+            BufferedImage image = ImageIO.read(file);
+            if (image != null && image.getWidth() <= 4096 && image.getHeight() <= 4096) {
+                custom = mc.getTextureManager().getDynamicTextureLocation("sebackground", new DynamicTexture(image));
+            }
+        } catch (IOException e) {
+            custom = null;
+        }
+        return custom;
     }
 
     /** Plays once per launch: a black screen with a filling bar that fades into the menu. */

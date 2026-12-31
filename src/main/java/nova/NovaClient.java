@@ -42,7 +42,8 @@ public class NovaClient {
             "Armor HUD", "Zoom (hold C)", "Halo", "Cone Hat", "Wings", "Crown", "Devil Horns", "Cat Ears", "Cape",
             "Crystals", "Sparkles", "Dragon Wings", "Top Hat", "Headphones", "Flame Aura", "Snow Cloud", "Pet Orb",
             "Custom Scoreboard", "Waypoints", "Cool Title Screen", "Fast Graphics", "No Clouds", "Few Particles",
-            "Flat Lighting", "Hide Far Mobs"};
+            "Flat Lighting", "Hide Far Mobs",
+            "Toggle Sneak", "Potion Effects", "Reach Display", "Combo Counter", "Custom Crosshair", "Block Overlay"};
     static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
     static File gameDir;
@@ -53,6 +54,7 @@ public class NovaClient {
     static int blur;
     static int accent;
     static int cape;
+    static int profile;
     static int keySize = 1;
     static boolean mouseKeys = true;
     static boolean spaceKey = true;
@@ -66,6 +68,7 @@ public class NovaClient {
     private final KeyBinding menuKey = new KeyBinding("Open SEclient menu", Keyboard.KEY_RSHIFT, "SEclient");
     private final KeyBinding zoomKey = new KeyBinding("Zoom", Keyboard.KEY_C, "SEclient");
     private final KeyBinding waypointKey = new KeyBinding("Waypoints", Keyboard.KEY_B, "SEclient");
+    private final Pvp pvp = new Pvp();
     private boolean zooming;
     private float oldFov;
     private boolean oldSmooth;
@@ -84,7 +87,7 @@ public class NovaClient {
             enabled[i] = config.get("modules", NAMES[i], enabled[i]).getBoolean();
         }
         int[][] defaults = {{0, 4, 4}, {1, 4, 15}, {2, 4, 62}, {3, 4, 26}, {4, 4, 37}, {5, 4, 48}, {7, 4, 160},
-                {24, -1, -1}};
+                {24, -1, -1}, {32, 4, 72}, {33, 4, 210}, {34, 100, 4}, {35, 100, 15}};
         for (int[] d : defaults) {
             pos[d[0]][0] = config.get("positions", NAMES[d[0]] + " x", d[1]).getInt();
             pos[d[0]][1] = config.get("positions", NAMES[d[0]] + " y", d[2]).getInt();
@@ -96,8 +99,11 @@ public class NovaClient {
         mouseKeys = config.get("options", "Mouse keys", true).getBoolean();
         spaceKey = config.get("options", "Space key", true).getBoolean();
         scoreNumbers = config.get("options", "Score numbers", false).getBoolean();
+        Pvp.crosshair = number("Crosshair", 0, Pvp.CROSSHAIRS.length);
+        profile = number("Profile", 0, 3);
         config.save();
         Capes.makeFolder();
+        MinecraftForge.EVENT_BUS.register(pvp);
         ClientRegistry.registerKeyBinding(menuKey);
         ClientRegistry.registerKeyBinding(zoomKey);
         ClientRegistry.registerKeyBinding(waypointKey);
@@ -150,12 +156,35 @@ public class NovaClient {
         config.save();
     }
 
+    /** Saves the current toggles and HUD layout, then loads the next of three profiles. */
+    static void nextProfile() {
+        for (int i = 0; i < NAMES.length; i++) {
+            String category = "profile" + profile;
+            config.get(category, NAMES[i], false).set(enabled[i]);
+            config.get(category, NAMES[i] + " x", 0).set(pos[i][0]);
+            config.get(category, NAMES[i] + " y", 0).set(pos[i][1]);
+        }
+        profile = (profile + 1) % 3;
+        saveOption("Profile", profile);
+        String category = "profile" + profile;
+        for (int i = 0; i < NAMES.length; i++) {
+            // A profile that was never saved starts as a copy of the previous one
+            if (!config.hasKey(category, NAMES[i])) continue;
+            // toggle() applies side effects such as video settings
+            if (config.get(category, NAMES[i], false).getBoolean() != enabled[i]) toggle(i);
+            pos[i][0] = config.get(category, NAMES[i] + " x", 0).getInt();
+            pos[i][1] = config.get(category, NAMES[i] + " y", 0).getInt();
+        }
+        savePositions();
+    }
+
     static void toggle(int i) {
         enabled[i] = !enabled[i];
         config.get("modules", NAMES[i], false).set(enabled[i]);
         Minecraft mc = Minecraft.getMinecraft();
         if (i == 4 && !enabled[i]) KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), false);
         if (i == 6 && !enabled[i]) mc.entityRenderer.stopUseShader();
+        if (i == 32 && !enabled[i]) KeyBinding.setKeyBindState(mc.gameSettings.keyBindSneak.getKeyCode(), false);
         if (i >= 27 && i <= 30) performance(i);
         config.save();
     }
@@ -330,9 +359,10 @@ public class NovaClient {
             if (info != null) text(5, "Ping: " + info.getResponseTime() + " ms");
         }
         if (enabled[7]) armor(pos[7][0], pos[7][1]);
+        pvp.hud(this);
     }
 
-    private void text(int i, String value) {
+    void text(int i, String value) {
         int w = mc.fontRendererObj.getStringWidth(value);
         Gui.drawRect(pos[i][0] - 2, pos[i][1] - 1, pos[i][0] + w + 2, pos[i][1] + 9, 0x55000000);
         mc.fontRendererObj.drawStringWithShadow(value, pos[i][0], pos[i][1], 0xFFFFFF);

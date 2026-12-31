@@ -42,7 +42,7 @@ public class NovaMenu extends GuiScreen {
     public void initGui() {
         items.clear();
         if (tab == 0) {
-            for (int i : new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 24, 25, 26}) module(i);
+            for (int i : new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 32, 33, 34, 35, 36, 37, 24, 25, 26}) module(i);
         } else if (tab == 1) {
             action(() -> "Cape: " + Capes.STYLES[NovaClient.cape], () -> {
                 NovaClient.cape = (NovaClient.cape + 1) % Capes.STYLES.length;
@@ -62,6 +62,11 @@ public class NovaMenu extends GuiScreen {
                 NovaClient.keySize = (NovaClient.keySize + 1) % 3;
                 NovaClient.saveOption("Key size", NovaClient.keySize);
             });
+            action(() -> "Crosshair: " + Pvp.CROSSHAIRS[Pvp.crosshair], () -> {
+                Pvp.crosshair = (Pvp.crosshair + 1) % Pvp.CROSSHAIRS.length;
+                NovaClient.saveOption("Crosshair", Pvp.crosshair);
+            });
+            action(() -> "Profile: " + (NovaClient.profile + 1), NovaClient::nextProfile);
             option("Mouse keys", () -> NovaClient.mouseKeys,
                     () -> NovaClient.saveOption("Mouse keys", NovaClient.mouseKeys = !NovaClient.mouseKeys));
             option("Space key", () -> NovaClient.spaceKey,

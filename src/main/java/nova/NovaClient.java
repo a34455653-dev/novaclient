@@ -43,7 +43,8 @@ public class NovaClient {
             "Crystals", "Sparkles", "Dragon Wings", "Top Hat", "Headphones", "Flame Aura", "Snow Cloud", "Pet Orb",
             "Custom Scoreboard", "Waypoints", "Cool Title Screen", "Fast Graphics", "No Clouds", "Few Particles",
             "Flat Lighting", "Hide Far Mobs",
-            "Toggle Sneak", "Potion Effects", "Reach Display", "Combo Counter", "Custom Crosshair", "Block Overlay"};
+            "Toggle Sneak", "Potion Effects", "Reach Display", "Combo Counter", "Custom Crosshair", "Block Overlay",
+            "Freelook (hold V)", "Custom Nametags", "Hit Particles"};
     static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
     static File gameDir;
@@ -69,6 +70,7 @@ public class NovaClient {
     private final KeyBinding zoomKey = new KeyBinding("Zoom", Keyboard.KEY_C, "SEclient");
     private final KeyBinding waypointKey = new KeyBinding("Waypoints", Keyboard.KEY_B, "SEclient");
     private final Pvp pvp = new Pvp();
+    private final Visuals visuals = new Visuals();
     private boolean zooming;
     private float oldFov;
     private boolean oldSmooth;
@@ -104,6 +106,11 @@ public class NovaClient {
         config.save();
         Capes.makeFolder();
         MinecraftForge.EVENT_BUS.register(pvp);
+        Pvp.particle = number("Particle", 0, Pvp.PARTICLES.length);
+        Visuals.tagBackground = config.get("options", "Tag background", true).getBoolean();
+        config.save();
+        ClientRegistry.registerKeyBinding(visuals.freelookKey);
+        MinecraftForge.EVENT_BUS.register(visuals);
         ClientRegistry.registerKeyBinding(menuKey);
         ClientRegistry.registerKeyBinding(zoomKey);
         ClientRegistry.registerKeyBinding(waypointKey);

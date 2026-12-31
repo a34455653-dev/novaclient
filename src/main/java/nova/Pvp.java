@@ -13,6 +13,7 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.StatCollector;
 import net.minecraftforge.client.event.DrawBlockHighlightEvent;
@@ -26,6 +27,10 @@ import org.lwjgl.opengl.GL11;
 public class Pvp {
     static final String[] CROSSHAIRS = {"Cross", "Dot", "Circle", "Square"};
     static int crosshair;
+    static final String[] PARTICLES = {"Sharpness", "Crit", "Flame", "Hearts"};
+    private static final EnumParticleTypes[] TYPES = {EnumParticleTypes.CRIT_MAGIC, EnumParticleTypes.CRIT,
+            EnumParticleTypes.FLAME, EnumParticleTypes.HEART};
+    static int particle;
 
     private final Minecraft mc = Minecraft.getMinecraft();
     private double reach;
@@ -38,6 +43,7 @@ public class Pvp {
         Entity target = event.target;
         MovingObjectPosition over = mc.objectMouseOver;
         if (over == null || over.entityHit != target) return;
+        if (NovaClient.enabled[40]) mc.effectRenderer.emitParticleAtEntity(target, TYPES[particle]);
         reach = over.hitVec.distanceTo(mc.thePlayer.getPositionEyes(1F));
         // Hits during the target's damage cooldown do not count towards the combo
         if (target instanceof EntityLivingBase && target.hurtResistantTime <= 10) {

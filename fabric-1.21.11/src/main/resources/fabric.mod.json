@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "seclient",
+  "version": "1.0.0",
+  "name": "SEclient",
+  "description": "HUD and quality of life client mod.",
+  "environment": "client",
+  "entrypoints": { "client": ["seclient.SEclient"] },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

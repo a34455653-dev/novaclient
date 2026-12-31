@@ -36,6 +36,9 @@ public class Sync {
     }
 
     static boolean enabled = true;
+    /** Recent friend chat, newest last. */
+    static final List<String> chat = new java.util.ArrayList<String>();
+    private static final java.util.Queue<ChatCode.Line> outbox = new java.util.concurrent.ConcurrentLinkedQueue<ChatCode.Line>();
     static boolean slim;
     static String code = "";
     static volatile String status = "Join a world to start";
@@ -61,13 +64,14 @@ public class Sync {
 
     // Only the worker thread touches these
     private String since = "all";
+    private boolean firstPoll = true;
     private String sent = "";
     private long sentAt;
     private long uploadedAt;
     private String skinLink = "";
     private String capeLink = "";
 
-    private long nextRun;
+    private static long nextRun;
 
     static void load() {
         enabled = NovaClient.config.get("options", "Sync", true).getBoolean();
@@ -132,6 +136,35 @@ public class Sync {
                 .getDynamicTextureLocation(name, new DynamicTexture(image));
     }
 
+    /** Queues a chat message to the group, or to one friend. */
+    static void say(String to, String text) {
+        Minecraft mc = Minecraft.getMinecraft();
+        String clean = ChatCode.clean(text);
+        if (mc.thePlayer == null || clean.isEmpty()) return;
+        if (code.isEmpty() || !enabled) {
+            show("\u00a7cTurn on sharing and set a group code in Skins & Sync first");
+            return;
+        }
+        outbox.add(new ChatCode.Line(mc.thePlayer.getName(), to, clean));
+        nextRun = 0;
+    }
+
+    private static void show(final String line) {
+        final Minecraft mc = Minecraft.getMinecraft();
+        mc.addScheduledTask(new Runnable() {
+            @Override
+            public void run() {
+                synchronized (chat) {
+                    chat.add(line);
+                    if (chat.size() > 50) chat.remove(0);
+                }
+                if (mc.thePlayer != null) {
+                    mc.thePlayer.addChatMessage(new net.minecraft.util.ChatComponentText("\u00a7d[SE]\u00a7r " + line));
+                }
+            }
+        });
+    }
+
     static Look ownLook() {
         Look look = new Look(NovaClient.NAMES.length);
         for (int i = 0; i < look.on.length; i++) {
@@ -154,20 +187,22 @@ public class Sync {
         applySkins(mc);
         long now = System.currentTimeMillis();
         if (!enabled || busy || now < nextRun) return;
-        nextRun = now + 20000;
+        // Chat should feel quick, so look more often when there is a group to chat with
+        nextRun = now + (code.isEmpty() ? 20000 : 7000);
         busy = true;
         final boolean fresh = reset;
         reset = false;
         final Look mine = ownLook();
         final String name = mc.thePlayer.getName();
-        final String topic = "seclient-v1-" + (code.isEmpty() ? "public" : "g-" + code);
+        final String group = code;
+        final String topic = "seclient-v1-" + (group.isEmpty() ? "public" : "g-" + group);
         final byte[] skin = skinBytes;
         final byte[] cape = capeBytes != null && NovaClient.cape == Capes.STYLES.length - 1 ? capeBytes : null;
         WORKER.execute(new Runnable() {
             @Override
             public void run() {
                 try {
-                    exchange(fresh, topic, name, mine, skin, cape);
+                    exchange(fresh, group, topic, name, mine, skin, cape);
                     status = "Connected";
                 } catch (Exception e) {
                     status = "Error: " + e.getClass().getSimpleName() + " " + e.getMessage();
@@ -178,13 +213,20 @@ public class Sync {
         });
     }
 
-    private void exchange(boolean fresh, String topic, String name, Look mine, byte[] skin, byte[] cape)
+    private void exchange(boolean fresh, String group, String topic, String name, Look mine, byte[] skin, byte[] cape)
             throws IOException {
         if (fresh) {
             since = "all";
+            firstPoll = true;
             sent = "";
             uploadedAt = 0;
             skinLink = capeLink = "";
+        }
+        ChatCode.Line line;
+        while ((line = outbox.peek()) != null) {
+            NET.publish(topic, ChatCode.encode(group, line));
+            outbox.remove();
+            show("\u00a77me" + (line.to.isEmpty() ? "" : " to " + line.to) + ":\u00a7r " + line.text);
         }
         long now = System.currentTimeMillis();
         // Pictures expire on the relay, so they are sent again now and then
@@ -207,11 +249,21 @@ public class Sync {
         }
         for (SyncNet.Message message : NET.poll(topic, since)) {
             since = message.id;
+            ChatCode.Line said = group.isEmpty() ? null : ChatCode.decode(group, message.text);
+            if (said != null) {
+                // Old messages from before you joined are not repeated
+                if (!firstPoll && !said.from.equalsIgnoreCase(name)
+                        && (said.to.isEmpty() || said.to.equalsIgnoreCase(name))) {
+                    show("\u00a7b" + said.from + (said.to.isEmpty() ? "" : " (to you)") + ":\u00a7r " + said.text);
+                }
+                continue;
+            }
             Object[] read = Look.decode(message.text, NovaClient.NAMES.length, Style.SIZES.length,
                     Style.COLORS.length, Capes.STYLES.length);
             if (read == null || ((String) read[0]).equalsIgnoreCase(name)) continue;
             receive(((String) read[0]).toLowerCase(), (Look) read[1]);
         }
+        firstPoll = false;
     }
 
     private void receive(final String key, Look look) {

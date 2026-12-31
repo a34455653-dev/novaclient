@@ -14,9 +14,12 @@ import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityTNTPrimed;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.MouseHelper;
 import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderBlockOverlayEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
@@ -118,11 +121,35 @@ public class Qol {
     public void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         updateRawInput();
-        if (NovaClient.enabled[60]) mc.gameSettings.gammaSetting = 100F;
+        fullbright();
         if (NovaClient.enabled[61] && mc.theWorld != null) {
             mc.theWorld.setRainStrength(0F);
             mc.theWorld.setThunderStrength(0F);
         }
+    }
+
+    /** Maximum brightness, plus a night vision effect that only your game knows about. */
+    private void fullbright() {
+        if (NovaClient.enabled[60]) mc.gameSettings.gammaSetting = 100F;
+        if (mc.thePlayer == null) return;
+        PotionEffect effect = mc.thePlayer.getActivePotionEffect(Potion.nightVision);
+        if (NovaClient.enabled[60]) {
+            if (effect == null || (ours(effect) && effect.getDuration() < 20000)) {
+                mc.thePlayer.addPotionEffect(new PotionEffect(Potion.nightVision.id, 32000, 0, true, false));
+            }
+        } else if (effect != null && ours(effect)) {
+            mc.thePlayer.removePotionEffectClient(Potion.nightVision.id);
+        }
+    }
+
+    static boolean ours(PotionEffect effect) {
+        return effect.getPotionID() == Potion.nightVision.id && effect.getDuration() > 16000 && effect.getIsAmbient();
+    }
+
+    @SubscribeEvent
+    public void onScroll(MouseEvent event) {
+        // Cancelling the wheel stops the hotbar from moving
+        if (event.dwheel != 0 && !NovaClient.enabled[80] && mc.currentScreen == null) event.setCanceled(true);
     }
 
     // The camera shake is computed from hurtTime, so hide it only while drawing

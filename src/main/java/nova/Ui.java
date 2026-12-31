@@ -10,12 +10,15 @@ import org.lwjgl.opengl.GL11;
 
 /** Shared look: themes, smooth rounded shapes and buttons. */
 final class Ui {
-    static final String[] THEMES = {"Dark", "Midnight", "OLED"};
+    static final String[] THEMES = {"Dark", "Midnight", "OLED", "Crimson", "Forest", "Grape"};
     // background, sidebar, card, hovered card
     private static final int[][] PALETTES = {
             {0xF4121218, 0xFF191921, 0xFF20202A, 0xFF2D2D3B},
             {0xF40C1220, 0xFF111A2C, 0xFF172238, 0xFF22314F},
-            {0xF8000000, 0xFF08080A, 0xFF111114, 0xFF1D1D22}};
+            {0xF8000000, 0xFF08080A, 0xFF111114, 0xFF1D1D22},
+            {0xF4180A0E, 0xFF241016, 0xFF2F151D, 0xFF46202C},
+            {0xF40A140E, 0xFF0F1F16, 0xFF142A1E, 0xFF1F402E},
+            {0xF4130C1E, 0xFF1C122C, 0xFF26193B, 0xFF39275A}};
     static int theme;
 
     static int bg() {

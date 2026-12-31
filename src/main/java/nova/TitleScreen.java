@@ -44,12 +44,8 @@ public class TitleScreen extends GuiScreen {
             GlStateManager.color(1F, 1F, 1F, 1F);
             Minecraft.getMinecraft().getTextureManager().bindTexture(background);
             Gui.drawModalRectWithCustomSizedTexture(0, 0, 0, 0, width, height, width, height);
-        } else if (NovaClient.titleStyle == 0) {
-            Cozy.draw(width, height, time);
-        } else if (NovaClient.titleStyle == 1) {
-            Fx.snow(width, height, time);
         } else {
-            Fx.energy(width, height, time);
+            Themes.draw(NovaClient.titleStyle, width, height, time);
         }
     }
 
@@ -74,10 +70,19 @@ public class TitleScreen extends GuiScreen {
         int left = buttonX();
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate(left, buttonY(0) - 36 + (float) Math.sin(time * 1.5) * 2, 0);
+        GlStateManager.translate(left, buttonY(0) - 36, 0);
         GlStateManager.scale(3F, 3F, 1F);
-        fontRendererObj.drawStringWithShadow("SE", 0, 0, accent);
-        fontRendererObj.drawStringWithShadow("client", fontRendererObj.getStringWidth("SE"), 0, 0xFFFFFF);
+        String logo = "SEclient";
+        int lx = 0;
+        for (int i = 0; i < logo.length(); i++) {
+            String letter = logo.substring(i, i + 1);
+            // A wave runs through the letters with a light sweeping across them
+            float shine = (float) Math.max(0, Math.sin(time * 2.2 - i * 0.55));
+            int base = i < 2 ? accent : 0xFFFFFF;
+            int color = shine > 0.92F ? 0xFFF4B0 : base;
+            fontRendererObj.drawStringWithShadow(letter, lx, (float) Math.sin(time * 3 - i * 0.6) * 1.6F, color);
+            lx += fontRendererObj.getStringWidth(letter);
+        }
         GlStateManager.popMatrix();
 
         for (int i = 0; i < BUTTONS.length; i++) {
@@ -89,6 +94,8 @@ public class TitleScreen extends GuiScreen {
             int x = left - (int) ((1F - slide) * 200);
             Ui.round(x, y, 140 + (int) (hover[i] * 14), 20, 6, over ? 0xDD000000 | accent : 0xAA101018);
             Ui.round(x + 3, y + 4, 2, 12, 1, 0xFF000000 | accent);
+            float sweep = (time * 90 + i * 24) % 420;
+            if (sweep < 120) Ui.round(x + 6 + sweep, y + 2, 8, 16, 3, 0x22FFFFFF);
             drawString(fontRendererObj, BUTTONS[i], x + 12 + (int) (hover[i] * 4), y + 6, 0xFFFFFF);
         }
 
@@ -106,8 +113,12 @@ public class TitleScreen extends GuiScreen {
         Ui.round(width - 112, 30, 104, 18, 6, overSkin ? 0xDD000000 | accent : 0xAA101018);
         drawCenteredString(fontRendererObj, "Skin & Sync", width - 60, 35, 0xFFFFFF);
 
+        boolean overTheme = NovaMenu.inside(mouseX, mouseY, width - 112, 52, 104, 18);
+        Ui.round(width - 112, 52, 104, 18, 6, overTheme ? 0xDD000000 | accent : 0xAA101018);
+        drawCenteredString(fontRendererObj, "Themes", width - 60, 57, 0xFFFFFF);
+
         intro();
-        drawString(fontRendererObj, "SEclient 2.1 - drag your character to spin it", 4, height - 11, 0xDDDDDD);
+        drawString(fontRendererObj, "SEclient 2.2 - drag your character to spin it", 4, height - 11, 0xDDDDDD);
     }
 
     private void character(int mouseX, int mouseY, float time) {
@@ -244,6 +255,7 @@ public class TitleScreen extends GuiScreen {
         }
         if (NovaMenu.inside(mouseX, mouseY, width - 112, 8, 104, 18)) NovaClient.nextProfile();
         else if (NovaMenu.inside(mouseX, mouseY, width - 112, 30, 104, 18)) mc.displayGuiScreen(new SyncScreen(this));
+        else if (NovaMenu.inside(mouseX, mouseY, width - 112, 52, 104, 18)) mc.displayGuiScreen(new ThemeScreen(this));
         else if (Math.abs(mouseX - characterX()) < height / 4) dragFrom = mouseX;
     }
 

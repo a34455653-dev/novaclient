@@ -75,16 +75,20 @@ public class Pvp {
     }
 
     private void potions(NovaClient client) {
-        if (mc.thePlayer.getActivePotionEffects().isEmpty()) return;
+        java.util.List<PotionEffect> effects = new java.util.ArrayList<PotionEffect>();
+        for (PotionEffect effect : mc.thePlayer.getActivePotionEffects()) {
+            if (!Qol.ours(effect)) effects.add(effect);
+        }
+        if (effects.isEmpty()) return;
         client.begin(33);
         int widest = 0;
-        for (PotionEffect effect : mc.thePlayer.getActivePotionEffects()) {
+        for (PotionEffect effect : effects) {
             widest = Math.max(widest, mc.fontRendererObj.getStringWidth(line(effect)));
         }
-        Style.box(33, -3, -3, widest + 6, mc.thePlayer.getActivePotionEffects().size() * 10 + 4);
+        Style.box(33, -3, -3, widest + 6, effects.size() * 10 + 4);
         int row = 0;
         int width = 0;
-        for (PotionEffect effect : mc.thePlayer.getActivePotionEffects()) {
+        for (PotionEffect effect : effects) {
             String line = line(effect);
             client.string(33, line, 0, row * 10, Style.rgb(33, 0xFFFFFF));
             width = Math.max(width, mc.fontRendererObj.getStringWidth(line));

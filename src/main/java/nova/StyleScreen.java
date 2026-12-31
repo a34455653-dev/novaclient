@@ -108,8 +108,8 @@ public class StyleScreen extends GuiScreen {
             });
         }
         if (module == 26) {
-            row(() -> "Scene: " + NovaClient.TITLES[NovaClient.titleStyle], d -> {
-                NovaClient.titleStyle = cycle(NovaClient.titleStyle, d, NovaClient.TITLES.length);
+            row(() -> "Scene: " + Themes.NAMES[NovaClient.titleStyle], d -> {
+                NovaClient.titleStyle = cycle(NovaClient.titleStyle, d, Themes.NAMES.length);
                 NovaClient.saveOption("Start screen", NovaClient.titleStyle);
             });
         }

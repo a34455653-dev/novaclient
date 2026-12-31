@@ -51,7 +51,8 @@ public class NovaClient {
             "No Hurt Cam", "Low Fire", "Raw Mouse Input", "Fullbright", "Clear Weather", "Death Location",
             "TNT Timer", "No Pumpkin Blur", "Butterfly Wings", "Rune Circle", "Orbit Swords", "Planet Rings",
             "Bunny Ears", "Phoenix Wings", "Crystal Wings", "Fox Tail", "Back Katanas", "Music Notes",
-            "Heart Trail", "Lightning Aura", "Galaxy Orbit", "Jetpack", "Propeller Cap"};
+            "Heart Trail", "Lightning Aura", "Galaxy Orbit", "Jetpack", "Propeller Cap",
+            "Hotbar Scroll"};
     static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
     static File gameDir;
@@ -62,7 +63,10 @@ public class NovaClient {
     static int blur;
     static int accent;
     static int cape;
-    static final String[] TITLES = {"Cozy Cabin", "Snow", "Energy"};
+    static final float[] MENU_SCALES = {0.75F, 0.9F, 1F, 1.15F, 1.3F};
+    static int menuSize = 2;
+    static boolean customMenus = true;
+    static final java.util.List<String> favourites = new ArrayList<String>();
     static final String[] ZOOM_NAMES = {"2x", "3x", "5x"};
     private static final float[] ZOOM_FOVS = {40F, 25F, 15F};
     static int zoomLevel = 1;
@@ -97,7 +101,7 @@ public class NovaClient {
         config = new Configuration(event.getSuggestedConfigurationFile());
         config.load();
         gameDir = mc.mcDataDir;
-        for (int i : new int[]{0, 1, 2, 3, 5, 7, 8, 24, 25, 26, 56}) enabled[i] = true;
+        for (int i : new int[]{0, 1, 2, 3, 5, 7, 8, 24, 25, 26, 56, 80}) enabled[i] = true;
         for (int i = 0; i < NAMES.length; i++) {
             enabled[i] = config.get("modules", NAMES[i], enabled[i]).getBoolean();
         }
@@ -124,7 +128,8 @@ public class NovaClient {
         Pvp.crosshair = number("Crosshair", 0, Pvp.CROSSHAIRS.length);
         profile = number("Profile", 0, 3);
         Style.load();
-        titleStyle = number("Start screen", 0, TITLES.length);
+        titleStyle = number("Start screen", 0, Themes.NAMES.length);
+        menuSize = number("Menu size", 2, MENU_SCALES.length);
         zoomLevel = number("Zoom level", 1, ZOOM_NAMES.length);
         Ping.style = number("Ping style", 0, Ping.STYLES.length);
         MinecraftForge.EVENT_BUS.register(new Qol());
@@ -132,6 +137,16 @@ public class NovaClient {
         config.save();
         Capes.makeFolder();
         Sync.load();
+        customMenus = config.get("options", "Custom menus", true).getBoolean();
+        favourites.addAll(java.util.Arrays.asList(config.get("options", "Favorites", new String[0]).getStringList()));
+        // The new menu starts out red; the colour can still be changed in Settings
+        if (!config.get("options", "Red menu", false).getBoolean()) {
+            accent = 2;
+            saveOption("Accent", accent);
+            saveOption("Red menu", true);
+        }
+        MinecraftForge.EVENT_BUS.register(new Menus());
+        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(new SeCommand());
         MinecraftForge.EVENT_BUS.register(new Sync());
         MinecraftForge.EVENT_BUS.register(pvp);
         Pvp.particle = number("Particle", 0, Pvp.PARTICLES.length);
@@ -180,6 +195,12 @@ public class NovaClient {
         saveOption("Blur level", blur);
         // The tick handler loads the new strength
         if (enabled[6]) Minecraft.getMinecraft().entityRenderer.stopUseShader();
+    }
+
+    static void toggleFavourite(String name) {
+        if (!favourites.remove(name)) favourites.add(name);
+        config.get("options", "Favorites", new String[0]).set(favourites.toArray(new String[0]));
+        config.save();
     }
 
     static String[] friends() {

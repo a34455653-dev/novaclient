@@ -3,7 +3,7 @@ package nova;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiControls;
 import net.minecraft.client.gui.GuiScreenResourcePacks;
-import net.minecraft.client.renderer.OpenGlHelper;
+import org.lwjgl.Sys;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import org.lwjgl.input.Keyboard;
@@ -147,9 +147,9 @@ public class NovaMenu extends GuiScreen {
             action(() -> "Resource Packs", "Enable and order your packs",
                     () -> mc.displayGuiScreen(new GuiScreenResourcePacks(this)));
             action(() -> "Mods Folder", "Add or remove mod files",
-                    () -> OpenGlHelper.openFile(new File(NovaClient.gameDir, "mods")));
+                    () -> Sys.openURL(new File(NovaClient.gameDir, "mods").toURI().toString()));
             action(() -> "Client Folder", "Put background.png or cape.png here",
-                    () -> OpenGlHelper.openFile(Capes.folder()));
+                    () -> Sys.openURL(Capes.folder().toURI().toString()));
             action(() -> "Friends", "Message players on this server",
                     () -> mc.displayGuiScreen(new NovaFriends(this)));
             action(() -> "Get Mods", "Download 1.8.9 mods", () -> mc.displayGuiScreen(new NovaStore(this, true)));

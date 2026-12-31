@@ -56,7 +56,8 @@ public class Sync {
     private static volatile boolean reset = true;
     private static byte[] skinBytes;
     private static byte[] capeBytes;
-    private static ResourceLocation ownSkin;
+    static ResourceLocation ownSkin;
+    private static boolean removed;
 
     // Only the worker thread touches these
     private String since = "all";
@@ -90,11 +91,15 @@ public class Sync {
 
     /** Reads skin.png and cape.png from the seclient folder. */
     static void reloadFiles() {
-        skinBytes = file("skin.png", 60000);
+        // Each profile can have its own skin1.png, skin2.png or skin3.png
+        skinBytes = file("skin" + (NovaClient.profile + 1) + ".png", 60000);
+        if (skinBytes == null) skinBytes = file("skin.png", 60000);
         if (skinBytes != null && !SyncNet.isSkin(skinBytes)) skinBytes = null;
         capeBytes = file("cape.png", 500000);
         if (capeBytes != null && !SyncNet.isCape(capeBytes)) capeBytes = null;
-        ownSkin = skinBytes == null ? null : skinTexture(skinBytes);
+        ResourceLocation next = skinBytes == null ? null : skinTexture(skinBytes);
+        removed = ownSkin != null && next == null;
+        ownSkin = next;
         reset = true;
     }
 
@@ -127,12 +132,14 @@ public class Sync {
                 .getDynamicTextureLocation(name, new DynamicTexture(image));
     }
 
-    private static Look ownLook() {
+    static Look ownLook() {
         Look look = new Look(NovaClient.NAMES.length);
         for (int i = 0; i < look.on.length; i++) {
             look.on[i] = NovaClient.enabled[i] && Look.isCosmetic(i);
             look.size[i] = Style.size[i];
             look.color[i] = Style.color[i];
+            look.speed[i] = Style.speed[i];
+            look.shape[i] = Style.particle[i];
         }
         look.cape = NovaClient.cape;
         look.slim = slim;
@@ -252,7 +259,12 @@ public class Sync {
             String name = info.getGameProfile().getName();
             if (name == null) continue;
             if (info.getGameProfile().getId().equals(mc.thePlayer.getUniqueID())) {
-                if (ownSkin != null) apply(info, ownSkin, slim);
+                if (ownSkin != null) {
+                    apply(info, ownSkin, slim);
+                } else if (removed) {
+                    apply(info, net.minecraft.client.resources.DefaultPlayerSkin.getDefaultSkin(mc.thePlayer.getUniqueID()), false);
+                    removed = false;
+                }
             } else if (enabled) {
                 Remote remote = players.get(name.toLowerCase());
                 if (remote != null && remote.skin != null) apply(info, remote.skin, remote.look.slim);

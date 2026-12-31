@@ -75,22 +75,28 @@ public class Pvp {
     }
 
     private void potions(NovaClient client) {
+        if (mc.thePlayer.getActivePotionEffects().isEmpty()) return;
         client.begin(33);
+        int widest = 0;
+        for (PotionEffect effect : mc.thePlayer.getActivePotionEffects()) {
+            widest = Math.max(widest, mc.fontRendererObj.getStringWidth(line(effect)));
+        }
+        Style.box(33, -3, -3, widest + 6, mc.thePlayer.getActivePotionEffects().size() * 10 + 4);
         int row = 0;
         int width = 0;
         for (PotionEffect effect : mc.thePlayer.getActivePotionEffects()) {
-            String line = StatCollector.translateToLocal(effect.getEffectName())
-                    + (effect.getAmplifier() > 0 ? " " + (effect.getAmplifier() + 1) : "")
-                    + "  " + Potion.getDurationString(effect);
-            mc.fontRendererObj.drawStringWithShadow(line, 0, row * 10, Style.rgb(33, 0xFFFFFF));
+            String line = line(effect);
+            client.string(33, line, 0, row * 10, Style.rgb(33, 0xFFFFFF));
             width = Math.max(width, mc.fontRendererObj.getStringWidth(line));
             row++;
         }
-        if (row > 0) {
-            client.end(33, width, row * 10 - 2);
-        } else {
-            GlStateManager.popMatrix();
-        }
+        client.end(33, width, row * 10 - 2);
+    }
+
+    private static String line(PotionEffect effect) {
+        return StatCollector.translateToLocal(effect.getEffectName())
+                + (effect.getAmplifier() > 0 ? " " + (effect.getAmplifier() + 1) : "")
+                + "  " + Potion.getDurationString(effect);
     }
 
     @SubscribeEvent
@@ -101,7 +107,7 @@ public class Pvp {
         ScaledResolution res = new ScaledResolution(mc);
         int x = res.getScaledWidth() / 2;
         int y = res.getScaledHeight() / 2;
-        int color = NovaClient.accentColor();
+        int color = 0xFF000000 | Style.rgb(36, NovaClient.accentColor() & 0xFFFFFF);
         if (crosshair == 0) {
             Gui.drawRect(x - 5, y, x - 1, y + 1, color);
             Gui.drawRect(x + 2, y, x + 6, y + 1, color);
@@ -138,7 +144,7 @@ public class Pvp {
         double z = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * event.partialTicks;
         AxisAlignedBB box = block.getSelectedBoundingBox(mc.theWorld, pos)
                 .expand(0.002, 0.002, 0.002).offset(-x, -y, -z);
-        int color = NovaClient.accentColor();
+        int color = Style.rgb(37, NovaClient.accentColor() & 0xFFFFFF);
 
         event.setCanceled(true);
         GlStateManager.enableBlend();

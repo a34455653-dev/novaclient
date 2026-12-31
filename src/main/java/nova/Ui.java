@@ -56,6 +56,20 @@ final class Ui {
         GlStateManager.disableBlend();
     }
 
+    static void outline(float x, float y, float w, float h, float r, int color) {
+        r = Math.min(r, Math.min(w, h) / 2F);
+        GlStateManager.enableBlend();
+        GlStateManager.disableTexture2D();
+        GlStateManager.color(((color >> 16) & 255) / 255F, ((color >> 8) & 255) / 255F, (color & 255) / 255F,
+                ((color >>> 24) & 255) / 255F);
+        GL11.glLineWidth(2F);
+        shape(GL11.GL_LINE_LOOP, x, y, w, h, r);
+        GL11.glLineWidth(1F);
+        GlStateManager.color(1F, 1F, 1F, 1F);
+        GlStateManager.enableTexture2D();
+        GlStateManager.disableBlend();
+    }
+
     private static void shape(int mode, float x, float y, float w, float h, float r) {
         WorldRenderer wr = Tessellator.getInstance().getWorldRenderer();
         wr.begin(mode, DefaultVertexFormats.POSITION);

@@ -50,7 +50,8 @@ public class NovaClient {
             "Static FOV", "Background FPS Saver", "Loading Screen",
             "No Hurt Cam", "Low Fire", "Raw Mouse Input", "Fullbright", "Clear Weather", "Death Location",
             "TNT Timer", "No Pumpkin Blur", "Butterfly Wings", "Rune Circle", "Orbit Swords", "Planet Rings",
-            "Bunny Ears"};
+            "Bunny Ears", "Phoenix Wings", "Crystal Wings", "Fox Tail", "Back Katanas", "Music Notes",
+            "Heart Trail", "Lightning Aura", "Galaxy Orbit", "Jetpack", "Propeller Cap"};
     static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
     static File gameDir;
@@ -61,7 +62,10 @@ public class NovaClient {
     static int blur;
     static int accent;
     static int cape;
-    static final String[] TITLES = {"Snow", "Energy"};
+    static final String[] TITLES = {"Cozy Cabin", "Snow", "Energy"};
+    static final String[] ZOOM_NAMES = {"2x", "3x", "5x"};
+    private static final float[] ZOOM_FOVS = {40F, 25F, 15F};
+    static int zoomLevel = 1;
     static int titleStyle;
     static int profile;
     static int keySize = 1;
@@ -120,7 +124,9 @@ public class NovaClient {
         Pvp.crosshair = number("Crosshair", 0, Pvp.CROSSHAIRS.length);
         profile = number("Profile", 0, 3);
         Style.load();
-        titleStyle = number("Title style", 0, TITLES.length);
+        titleStyle = number("Start screen", 0, TITLES.length);
+        zoomLevel = number("Zoom level", 1, ZOOM_NAMES.length);
+        Ping.style = number("Ping style", 0, Ping.STYLES.length);
         MinecraftForge.EVENT_BUS.register(new Qol());
         Ui.theme = number("Theme", 0, Ui.THEMES.length);
         config.save();
@@ -193,9 +199,14 @@ public class NovaClient {
             config.get(category, NAMES[i] + " x", 0).set(pos[i][0]);
             config.get(category, NAMES[i] + " y", 0).set(pos[i][1]);
         }
+        config.get("profile" + profile, "Cape style", 0).set(cape);
         profile = (profile + 1) % 3;
         saveOption("Profile", profile);
         String category = "profile" + profile;
+        if (config.hasKey(category, "Cape style")) {
+            cape = Math.max(0, Math.min(Capes.STYLES.length - 1, config.get(category, "Cape style", 0).getInt()));
+            saveOption("Cape style", cape);
+        }
         for (int i = 0; i < NAMES.length; i++) {
             // A profile that was never saved starts as a copy of the previous one
             if (!config.hasKey(category, NAMES[i])) continue;
@@ -205,6 +216,7 @@ public class NovaClient {
             pos[i][1] = config.get(category, NAMES[i] + " y", 0).getInt();
         }
         savePositions();
+        Sync.reloadFiles();
     }
 
     static void toggle(int i) {
@@ -264,7 +276,7 @@ public class NovaClient {
 
     @SubscribeEvent
     public void onKey(InputEvent.KeyInputEvent event) {
-        if (menuKey.isPressed()) mc.displayGuiScreen(new NovaMenu());
+        if (menuKey.isPressed()) mc.displayGuiScreen(new NovaMenu(null));
         if (waypointKey.isPressed()) mc.displayGuiScreen(new WaypointScreen(null));
     }
 
@@ -282,7 +294,7 @@ public class NovaClient {
         if (want) {
             oldFov = mc.gameSettings.fovSetting;
             oldSmooth = mc.gameSettings.smoothCamera;
-            mc.gameSettings.fovSetting = 25F;
+            mc.gameSettings.fovSetting = ZOOM_FOVS[zoomLevel];
             mc.gameSettings.smoothCamera = true;
         } else {
             mc.gameSettings.fovSetting = oldFov;
@@ -401,10 +413,7 @@ public class NovaClient {
         if (enabled[3]) text(3, String.format("XYZ: %.1f / %.1f / %.1f",
                 mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ));
         if (enabled[4]) text(4, "[Sprinting: toggled]");
-        if (enabled[5] && mc.getNetHandler() != null && !mc.isSingleplayer()) {
-            NetworkPlayerInfo info = mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID());
-            if (info != null) text(5, "Ping: " + info.getResponseTime() + " ms");
-        }
+        if (enabled[5]) Ping.draw(this);
         if (enabled[7]) armor();
         pvp.hud(this);
         extras.hud(this);
@@ -417,29 +426,33 @@ public class NovaClient {
     }
 
     void end(int i, int w, int h) {
-        if (Style.outline[i]) {
-            int color = 0xFF000000 | Style.rgb(i, accentColor() & 0xFFFFFF);
-            Gui.drawRect(-3, -3, w + 3, -2, color);
-            Gui.drawRect(-3, h + 1, w + 3, h + 2, color);
-            Gui.drawRect(-3, -2, -2, h + 1, color);
-            Gui.drawRect(w + 2, -2, w + 3, h + 1, color);
-        }
         GlStateManager.popMatrix();
         size[i][0] = (int) (w * Style.scale(i));
         size[i][1] = (int) (h * Style.scale(i));
     }
 
+    /** HUD text that follows the module's shadow setting. */
+    void string(int i, String value, int x, int y, int color) {
+        mc.fontRendererObj.drawString(value, x, y, color, Style.shadow[i]);
+    }
+
     void text(int i, String value) {
         int w = mc.fontRendererObj.getStringWidth(value);
         begin(i);
-        Gui.drawRect(-2, -2, w + 2, 9, 0x55000000);
-        mc.fontRendererObj.drawStringWithShadow(value, 0, 0, Style.rgb(i, 0xFFFFFF));
+        Style.box(i, -3, -3, w + 6, 14);
+        string(i, value, 0, 0, Style.rgb(i, 0xFFFFFF));
         end(i, w, 8);
     }
 
     private void armor() {
-        int row = 0;
+        int pieces = 0;
+        for (ItemStack stack : mc.thePlayer.inventory.armorInventory) {
+            if (stack != null) pieces++;
+        }
+        if (pieces == 0) return;
         begin(7);
+        Style.box(7, -3, -3, 48, pieces * 18 + 4);
+        int row = 0;
         // Slot 3 is the helmet, slot 0 the boots
         for (int slot = 3; slot >= 0; slot--) {
             ItemStack stack = mc.thePlayer.inventory.armorInventory[slot];
@@ -449,15 +462,11 @@ public class NovaClient {
             RenderHelper.disableStandardItemLighting();
             if (stack.isItemStackDamageable()) {
                 String durability = String.valueOf(stack.getMaxDamage() - stack.getItemDamage());
-                mc.fontRendererObj.drawStringWithShadow(durability, 20, row * 18 + 4, Style.rgb(7, 0xFFFFFF));
+                string(7, durability, 20, row * 18 + 4, Style.rgb(7, 0xFFFFFF));
             }
             row++;
         }
-        if (row > 0) {
-            end(7, 44, row * 18);
-        } else {
-            GlStateManager.popMatrix();
-        }
+        end(7, 44, row * 18);
     }
 
     private int count(Deque<Long> clicks) {
@@ -484,11 +493,8 @@ public class NovaClient {
         }
         if (spaceKey) key(mc.gameSettings.keyBindJump.isKeyDown(), "-----", 0, y, 64, 14);
         if (Style.outline[2]) {
-            int color = 0xFF000000 | Style.rgb(2, accentColor() & 0xFFFFFF);
-            Gui.drawRect(-3, -3, 67, -2, color);
-            Gui.drawRect(-3, height + 1, 67, height + 2, color);
-            Gui.drawRect(-3, -2, -2, height + 1, color);
-            Gui.drawRect(66, -2, 67, height + 1, color);
+            Ui.outline(-3, -3, 70, height + 5, Style.shape[2] == 0 ? 0 : 4,
+                    0xFF000000 | Style.rgb(2, accentColor() & 0xFFFFFF));
         }
         GlStateManager.popMatrix();
         size[2][0] = (int) (64 * scale);
@@ -496,8 +502,10 @@ public class NovaClient {
     }
 
     private void key(boolean down, String label, int x, int y, int w, int h) {
-        Gui.drawRect(x, y, x + w, y + h, down ? 0xCC000000 | Style.rgb(2, accentColor() & 0xFFFFFF) : 0x77000000);
+        float r = Style.shape[2] == 0 ? 0F : Style.shape[2] == 1 ? 3F : h / 2F;
+        int alpha = Style.background[2] == 0 ? 0x22000000 : Style.background[2] == 1 ? 0x77000000 : 0xCC000000;
+        Ui.round(x, y, w, h, r, down ? 0xDD000000 | Style.rgb(2, accentColor() & 0xFFFFFF) : alpha);
         int textX = x + (w - mc.fontRendererObj.getStringWidth(label)) / 2;
-        mc.fontRendererObj.drawString(label, textX, y + (h - 8) / 2, 0xFFFFFF);
+        string(2, label, textX, y + (h - 8) / 2, 0xFFFFFF);
     }
 }

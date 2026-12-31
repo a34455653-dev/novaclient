@@ -28,7 +28,7 @@ public class NovaMenu extends GuiScreen {
     private static final int[] MODS = {0, 1, 2, 3, 5, 6, 7, 8, 33, 34, 35, 36, 37, 38, 39, 40, 24, 25, 63,
             41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 26, 56};
     private static final int[] COSMETICS = {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
-            65, 66, 67, 68, 69};
+            65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79};
     private static final int[] QOL = {57, 58, 59, 4, 32, 54, 60, 61, 62, 64, 51};
     private static final String[] ABOUT = {
             "Frames per second", "Left and right clicks per second", "Shows the keys you press",
@@ -50,7 +50,9 @@ public class NovaMenu extends GuiScreen {
             "No camera shake when hit", "Fire stays low on screen", "Mouse without acceleration",
             "See clearly in the dark", "Hides rain and thunder", "Tells where you died", "Countdown above TNT",
             "No pumpkin overlay", "Large flapping wings", "Magic circle at your feet", "Swords that orbit you",
-            "Two tilted rings", "Floppy bunny ears"};
+            "Two tilted rings", "Floppy bunny ears", "Burning wings that shed embers", "Floating crystal blades", "A swishing fluffy tail",
+            "Two swords on your back", "Notes that float up", "Beating hearts", "Crackling bolts around you",
+            "A spiral of stars", "Twin rockets with flames", "A cap that spins"};
     private static final int CARD_W = 92;
     private static final int CARD_H = 76;
     private static ItemStack[] icons;
@@ -82,6 +84,11 @@ public class NovaMenu extends GuiScreen {
     private int scroll;
     private int left, top, w, h, rows, columns;
     private boolean dragging;
+    private final GuiScreen parent;
+
+    NovaMenu(GuiScreen parent) {
+        this.parent = parent;
+    }
 
     private static ItemStack stack(Item item) {
         return new ItemStack(item);
@@ -102,7 +109,9 @@ public class NovaMenu extends GuiScreen {
                 Items.fishing_rod, Items.cooked_beef, Items.filled_map, Items.shears, Items.flint_and_steel,
                 Items.string, Items.glowstone_dust, Items.water_bucket, Items.bone,
                 Item.getItemFromBlock(Blocks.tnt), Item.getItemFromBlock(Blocks.pumpkin), Items.dye,
-                Items.enchanted_book, Items.diamond_sword, Items.gold_ingot, Items.rabbit_foot};
+                Items.enchanted_book, Items.diamond_sword, Items.gold_ingot, Items.rabbit_foot, Items.blaze_powder,
+                Items.prismarine_shard, Items.rabbit_hide, Items.iron_sword, Items.record_cat, Items.apple,
+                Items.glowstone_dust, Items.ender_eye, Items.fireworks, Items.iron_helmet};
         ItemStack[] out = new ItemStack[items.length];
         for (int i = 0; i < items.length; i++) out[i] = stack(items[i]);
         return out;
@@ -164,7 +173,7 @@ public class NovaMenu extends GuiScreen {
             action(Items.snowball, () -> "Title: " + NovaClient.TITLES[NovaClient.titleStyle], "Start screen animation",
                     () -> {
                         NovaClient.titleStyle = (NovaClient.titleStyle + 1) % NovaClient.TITLES.length;
-                        NovaClient.saveOption("Title style", NovaClient.titleStyle);
+                        NovaClient.saveOption("Start screen", NovaClient.titleStyle);
                     });
             action(Items.book, () -> "Profile: " + (NovaClient.profile + 1), "Three saved setups",
                     NovaClient::nextProfile);
@@ -192,10 +201,15 @@ public class NovaMenu extends GuiScreen {
             option(Items.sign, "Score numbers", "Red numbers on the scoreboard", () -> NovaClient.scoreNumbers,
                     () -> NovaClient.saveOption("Score numbers", NovaClient.scoreNumbers = !NovaClient.scoreNumbers));
         } else {
-            action(Items.painting, () -> "Move HUD", "Drag things around the screen",
-                    () -> mc.displayGuiScreen(new NovaHudEditor(this)));
-            action(Items.map, () -> "Waypoints", "Add and remove saved places",
-                    () -> mc.displayGuiScreen(new WaypointScreen(this)));
+            // These need a world to be loaded
+            if (mc.theWorld != null) {
+                action(Items.painting, () -> "Move HUD", "Drag things around the screen",
+                        () -> mc.displayGuiScreen(new NovaHudEditor(this)));
+                action(Items.map, () -> "Waypoints", "Add and remove saved places",
+                        () -> mc.displayGuiScreen(new WaypointScreen(this)));
+                action(Items.name_tag, () -> "Friends", "Message players on this server",
+                        () -> mc.displayGuiScreen(new NovaFriends(this)));
+            }
             action(Items.comparator, () -> "Keybinds", "Change any key",
                     () -> mc.displayGuiScreen(new GuiControls(this, mc.gameSettings)));
             action(Items.painting, () -> "Resource Packs", "Enable and order your packs",
@@ -204,8 +218,6 @@ public class NovaMenu extends GuiScreen {
                     () -> Sys.openURL(new File(NovaClient.gameDir, "mods").toURI().toString()));
             action(Items.book, () -> "Client Folder", "Put background.png or cape.png here",
                     () -> Sys.openURL(Capes.folder().toURI().toString()));
-            action(Items.name_tag, () -> "Friends", "Message players on this server",
-                    () -> mc.displayGuiScreen(new NovaFriends(this)));
             action(Items.emerald, () -> "Get Mods", "Download 1.8.9 mods",
                     () -> mc.displayGuiScreen(new NovaStore(this, true)));
             action(Items.emerald, () -> "Get Packs", "Download texture packs",
@@ -258,12 +270,13 @@ public class NovaMenu extends GuiScreen {
 
     @Override
     protected void keyTyped(char c, int key) throws IOException {
-        if (search.textboxKeyTyped(c, key)) build();
+        if (key == Keyboard.KEY_ESCAPE && parent != null) mc.displayGuiScreen(parent);
+        else if (search.textboxKeyTyped(c, key)) build();
         else super.keyTyped(c, key);
     }
 
     private static boolean styleable(int module) {
-        return module >= 0 && (Style.isHud(module) || Style.isCosmetic(module));
+        return module >= 0;
     }
 
     @Override
@@ -277,12 +290,13 @@ public class NovaMenu extends GuiScreen {
         top = (height - h) / 2 + (int) ((1F - ease) * 30);
         int accent = NovaClient.accentColor();
 
+        if (mc.theWorld == null) TitleScreen.scene(width, height);
         drawRect(0, 0, width, height, (int) (ease * 150) << 24);
         Ui.round(left, top, w, h, 10, Ui.bg());
         fontRendererObj.drawStringWithShadow("SE", left + 10, top + 9, accent);
         fontRendererObj.drawStringWithShadow("client", left + 10 + fontRendererObj.getStringWidth("SE"), top + 9,
                 0xFFFFFF);
-        button(mouseX, mouseY, left + w - 172, top + 5, 62, 16, "EDIT HUD", Ui.card());
+        if (mc.theWorld != null) button(mouseX, mouseY, left + w - 172, top + 5, 62, 16, "EDIT HUD", Ui.card());
         Ui.round(left + w - 104, top + 5, 96, 16, 8, Ui.card());
         search.xPosition = left + w - 95;
         search.yPosition = top + 9;
@@ -400,7 +414,7 @@ public class NovaMenu extends GuiScreen {
             dragTo(mouseY);
             return;
         }
-        if (inside(mouseX, mouseY, left + w - 172, top + 5, 62, 16)) {
+        if (mc.theWorld != null && inside(mouseX, mouseY, left + w - 172, top + 5, 62, 16)) {
             mc.displayGuiScreen(new NovaHudEditor(this));
             return;
         }

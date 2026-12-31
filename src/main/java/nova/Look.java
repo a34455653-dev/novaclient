@@ -10,6 +10,8 @@ final class Look {
     final boolean[] on;
     final int[] size;
     final int[] color;
+    final int[] speed;
+    final int[] shape;
     int cape;
     boolean slim;
     String skinLink = "";
@@ -19,6 +21,9 @@ final class Look {
         on = new boolean[modules];
         size = new int[modules];
         color = new int[modules];
+        speed = new int[modules];
+        shape = new int[modules];
+        java.util.Arrays.fill(speed, 1);
     }
 
     static boolean isCosmetic(int i) {
@@ -36,6 +41,8 @@ final class Look {
             item.add(new com.google.gson.JsonPrimitive(i));
             item.add(new com.google.gson.JsonPrimitive(size[i]));
             item.add(new com.google.gson.JsonPrimitive(color[i]));
+            item.add(new com.google.gson.JsonPrimitive(speed[i]));
+            item.add(new com.google.gson.JsonPrimitive(shape[i]));
             worn.add(item);
         }
         o.add("worn", worn);
@@ -62,6 +69,11 @@ final class Look {
                 look.on[i] = true;
                 look.size[i] = clamp(item.get(1).getAsInt(), sizes);
                 look.color[i] = clamp(item.get(2).getAsInt(), colors);
+                // Older versions of the client send only the first three numbers
+                if (item.size() > 4) {
+                    look.speed[i] = clamp(item.get(3).getAsInt(), 4);
+                    look.shape[i] = clamp(item.get(4).getAsInt(), 4);
+                }
             }
             look.cape = clamp(o.get("cape").getAsInt(), capes);
             look.slim = o.get("slim").getAsBoolean();

@@ -67,11 +67,12 @@ public class SyncScreen extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        if (mc.theWorld == null) TitleScreen.scene(width, height);
         drawRect(0, 0, width, height, 0xD0000000);
         drawCenteredString(fontRendererObj, "Skins & Sync", width / 2, 12, NovaClient.accentColor());
         drawCenteredString(fontRendererObj, "Group code (you and your friend type the same)", width / 2, 33, 0xAAAAAA);
         codeField.drawTextBox();
-        drawCenteredString(fontRendererObj, Sync.hasSkin() ? "Your skin.png is loaded" : "No skin.png found (64x64 PNG)",
+        drawCenteredString(fontRendererObj, Sync.hasSkin() ? "Your skin is loaded" : "No skin.png or skin1/2/3.png found (64x64)",
                 width / 2, 136, Sync.hasSkin() ? 0x55DD77 : 0xDDAA55);
         drawCenteredString(fontRendererObj, fontRendererObj.trimStringToWidth(Sync.status, width - 20), width / 2, 148,
                 0xAAAAAA);

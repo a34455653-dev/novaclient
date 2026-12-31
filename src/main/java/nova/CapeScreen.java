@@ -30,6 +30,7 @@ public class CapeScreen extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        if (mc.theWorld == null) TitleScreen.scene(width, height);
         drawRect(0, 0, width, height, 0xD0000000);
         drawCenteredString(fontRendererObj, "Animated Capes - press F5 to see yours", width / 2, 12, 0xFFFFFF);
         float time = (Minecraft.getSystemTime() % 3600000L) / 1000F;

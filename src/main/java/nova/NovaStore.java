@@ -280,7 +280,7 @@ public class NovaStore extends GuiScreen {
         File target = new File(dir, name);
         if (target.exists()) return;
         dir.mkdirs();
-        File temp = File.createTempFile("se", ".part", dir);
+        File temp = File.createTempFile("seclient", ".part", dir);
         try {
             MessageDigest sha1 = MessageDigest.getInstance("SHA-1");
             try (InputStream in = new DigestInputStream(open(file.get("url").getAsString()).getInputStream(), sha1)) {

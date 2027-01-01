@@ -106,9 +106,20 @@ final class Shop {
             // Whatever was already being worn stays yours
             for (Item item : ITEMS) {
                 if (item.price == 0) continue;
-                if ((item.module >= 0 && NovaClient.enabled[item.module]) || item.cape == NovaClient.cape) {
-                    owned.add(item.key());
+                boolean used = (item.module >= 0 && NovaClient.enabled[item.module]) || item.cape == NovaClient.cape;
+                // including what the other profiles were wearing
+                for (int p = 0; p < 3 && !used; p++) {
+                    String category = "profile" + p;
+                    if (item.module >= 0) {
+                        String name = NovaClient.NAMES[item.module];
+                        used = NovaClient.config.hasKey(category, name)
+                                && NovaClient.config.get(category, name, false).getBoolean();
+                    } else {
+                        used = NovaClient.config.hasKey(category, "Cape style")
+                                && NovaClient.config.get(category, "Cape style", 0).getInt() == item.cape;
+                    }
                 }
+                if (used) owned.add(item.key());
             }
             NovaClient.config.get("shop", "Coins", 500).set(500);
             NovaClient.config.get("shop", "Started", false).set(true);

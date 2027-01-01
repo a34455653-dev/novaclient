@@ -120,9 +120,9 @@ final class Capes {
                 return hsb(0.50F, 0.7F, 0.35F + ripple * 0.07F);
             }
             case 15: {
-                float drop = (y * 0.16F - time * (0.25F + ((int) x % 3) * 0.12F) + (int) x * 0.37F) % 1F;
-                if (drop < 0) drop += 1F;
-                if (drop > 0.86F) return 0xBFD8FF;
+                float rain = (y * 0.16F - time * (0.25F + ((int) x % 3) * 0.12F) + (int) x * 0.37F) % 1F;
+                if (rain < 0) rain += 1F;
+                if (rain > 0.86F) return 0xBFD8FF;
                 return hsb(0.62F, 0.45F, 0.22F + v * 0.18F + (noise > 0.9F ? 0.35F : 0F));
             }
             case 6:

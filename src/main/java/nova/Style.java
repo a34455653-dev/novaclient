@@ -11,7 +11,11 @@ final class Style {
     static final String[] PARTICLE_SHAPES = {"Gem", "Star", "Heart", "Cube"};
     static final String[] BACKGROUNDS = {"Off", "Light", "Dark"};
     static final float[] SPEEDS = {0.5F, 1F, 1.6F, 2.5F};
+    static final int DEFAULT = -1;
+    static final int RAINBOW = -2;
+    /** Size in percent, 50 to 200. */
     static final int[] size = new int[NovaClient.NAMES.length];
+    /** 0xRRGGBB, or DEFAULT or RAINBOW. */
     static final int[] color = new int[NovaClient.NAMES.length];
     static final int[] shape = new int[NovaClient.NAMES.length];
     static final int[] particle = new int[NovaClient.NAMES.length];
@@ -27,8 +31,12 @@ final class Style {
     static void load() {
         for (int i = 0; i < size.length; i++) {
             String name = NovaClient.NAMES[i];
-            size[i] = number("size", name, 2, SIZES.length);
-            color[i] = number("color", name, 0, COLORS.length);
+            // Carry over the fixed sizes and colours of older versions
+            int oldSize = number("size", name, 2, SIZES.length);
+            int oldColor = number("color", name, 0, COLORS.length);
+            size[i] = clampSize(NovaClient.config.get("scale", name, Math.round(SIZES[oldSize] * 100)).getInt());
+            int carried = oldColor == 0 ? DEFAULT : oldColor == VALUES.length ? RAINBOW : VALUES[oldColor];
+            color[i] = NovaClient.config.get("rgb", name, carried).getInt();
             shape[i] = number("shape", name, 1, SHAPES.length);
             particle[i] = number("particleShape", name, 0, PARTICLE_SHAPES.length);
             background[i] = number("background", name, 1, BACKGROUNDS.length);
@@ -38,34 +46,74 @@ final class Style {
         }
     }
 
+    static int clampSize(int percent) {
+        return Math.max(50, Math.min(200, percent));
+    }
+
     static void save(int i) {
+        write(i);
+        NovaClient.config.save();
+    }
+
+    private static void write(int i) {
         String name = NovaClient.NAMES[i];
-        NovaClient.config.get("size", name, 2).set(size[i]);
-        NovaClient.config.get("color", name, 0).set(color[i]);
+        NovaClient.config.get("scale", name, 100).set(size[i]);
+        NovaClient.config.get("rgb", name, DEFAULT).set(color[i]);
         NovaClient.config.get("shape", name, 1).set(shape[i]);
         NovaClient.config.get("particleShape", name, 0).set(particle[i]);
         NovaClient.config.get("background", name, 1).set(background[i]);
         NovaClient.config.get("speed", name, 1).set(speed[i]);
         NovaClient.config.get("outline", name, false).set(outline[i]);
         NovaClient.config.get("shadow", name, true).set(shadow[i]);
+    }
+
+    /** Keeps every module's looks with a profile. */
+    static void saveProfile(String category) {
+        for (int i = 0; i < size.length; i++) {
+            NovaClient.config.get(category, NovaClient.NAMES[i] + " style", "").set(size[i] + "," + color[i] + ","
+                    + shape[i] + "," + particle[i] + "," + background[i] + "," + speed[i] + ","
+                    + (outline[i] ? 1 : 0) + "," + (shadow[i] ? 1 : 0));
+        }
+    }
+
+    static void loadProfile(String category) {
+        for (int i = 0; i < size.length; i++) {
+            String key = NovaClient.NAMES[i] + " style";
+            if (!NovaClient.config.hasKey(category, key)) continue;
+            String[] v = NovaClient.config.get(category, key, "").getString().split(",");
+            if (v.length != 8) continue;
+            try {
+                size[i] = clampSize(Integer.parseInt(v[0]));
+                color[i] = Integer.parseInt(v[1]);
+                shape[i] = Math.max(0, Math.min(SHAPES.length - 1, Integer.parseInt(v[2])));
+                particle[i] = Math.max(0, Math.min(PARTICLE_SHAPES.length - 1, Integer.parseInt(v[3])));
+                background[i] = Math.max(0, Math.min(BACKGROUNDS.length - 1, Integer.parseInt(v[4])));
+                speed[i] = Math.max(0, Math.min(SPEEDS.length - 1, Integer.parseInt(v[5])));
+                outline[i] = v[6].equals("1");
+                shadow[i] = v[7].equals("1");
+                write(i);
+            } catch (NumberFormatException ignored) {
+                // A hand-edited entry: keep the current looks
+            }
+        }
         NovaClient.config.save();
     }
 
     static float scale(int i) {
-        return SIZES[size[i]];
+        return size[i] / 100F;
     }
 
     /** The chosen colour as 0xRRGGBB, or the fallback when set to Default. */
     static int rgb(int i, int fallback) {
-        return color[i] == 0 ? fallback : colorValue(color[i]);
+        return color[i] == DEFAULT ? fallback : colorValue(color[i]);
     }
 
-    /** A chosen (non-default) colour index as 0xRRGGBB. */
-    static int colorValue(int index) {
-        if (index == VALUES.length) {
+    /** A chosen (non-default) colour as 0xRRGGBB. */
+    static int colorValue(int value) {
+        if (value == RAINBOW) {
             return java.awt.Color.HSBtoRGB((Minecraft.getSystemTime() % 3000L) / 3000F, 0.7F, 1F) & 0xFFFFFF;
         }
-        return VALUES[index];
+        return value & 0xFFFFFF;
     }
 
     /** Background and outline behind a HUD element, in the module's shape. */

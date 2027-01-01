@@ -27,7 +27,7 @@ public class NovaMenu extends GuiScreen {
     private static final int[] MODS = {0, 1, 2, 3, 5, 6, 7, 8, 33, 34, 35, 36, 37, 38, 39, 40, 24, 25, 63,
             41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 26, 56};
     private static final int[] COSMETICS = {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
-            65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79};
+            65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 81, 82, 83, 84, 85, 86, 87};
     private static final int[] QOL = {80, 57, 58, 59, 4, 32, 54, 60, 61, 62, 64, 51};
     private static final String[] ABOUT = {
             "Frames per second", "Left and right clicks per second", "Shows the keys you press",
@@ -52,8 +52,10 @@ public class NovaMenu extends GuiScreen {
             "Two tilted rings", "Floppy bunny ears", "Burning wings that shed embers", "Floating crystal blades", "A swishing fluffy tail",
             "Two swords on your back", "Notes that float up", "Beating hearts", "Crackling bolts around you",
             "A spiral of stars", "Twin rockets with flames", "A cap that spins",
-            "Off: the mouse wheel cannot change slots"};
-    private static final String[][] FILTERS = {{"All", "HUD", "PvP", "Visual"}, {"All"},
+            "Off: the mouse wheel cannot change slots", "Golden energy flames", "Circling snowflakes and ice",
+            "Dark swirling smoke", "Spinning rainbow ribbons", "Falling cherry petals", "Headband with fluttering tails",
+            "Cloth mask over your mouth"};
+    private static final String[][] FILTERS = {{"All", "HUD", "PvP", "Visual"}, {"Profile 1", "Profile 2", "Profile 3"},
             {"QoL", "Boost", "Client", "Tools"}};
     private static final int[] PVP = {4, 8, 32, 34, 35, 36, 37, 38, 40, 52, 53};
     private static final int CARD_H = 64;
@@ -115,10 +117,16 @@ public class NovaMenu extends GuiScreen {
                 Item.getItemFromBlock(Blocks.tnt), Item.getItemFromBlock(Blocks.pumpkin), Items.dye,
                 Items.enchanted_book, Items.diamond_sword, Items.gold_ingot, Items.rabbit_foot, Items.blaze_powder,
                 Items.prismarine_shard, Items.rabbit_hide, Items.iron_sword, Items.record_cat, Items.apple,
-                Items.glowstone_dust, Items.ender_eye, Items.fireworks, Items.iron_helmet, Items.lead};
+                Items.glowstone_dust, Items.ender_eye, Items.fireworks, Items.iron_helmet, Items.lead, Items.glowstone_dust, Items.snowball, Items.coal, Items.dye, Items.cake,
+                Items.banner, Items.leather_helmet};
         ItemStack[] out = new ItemStack[items.length];
         for (int i = 0; i < items.length; i++) out[i] = stack(items[i]);
         return out;
+    }
+
+    /** Makes the next opened menu start on the cosmetics page. */
+    static void showCosmetics() {
+        tab = 1;
     }
 
     @Override
@@ -164,7 +172,7 @@ public class NovaMenu extends GuiScreen {
     private void build() {
         tiles.clear();
         scroll = 0;
-        filter = Math.min(filter, FILTERS[tab].length - 1);
+        filter = tab == 1 ? NovaClient.profile : Math.min(filter, FILTERS[tab].length - 1);
         String query = search.getText().trim().toLowerCase();
         if (!query.isEmpty()) {
             for (int i = 0; i < NovaClient.NAMES.length; i++) {
@@ -551,6 +559,7 @@ public class NovaMenu extends GuiScreen {
         for (int i = 0; i < FILTERS[tab].length; i++) {
             if (inside(mouseX, mouseY, filterX(i), top + 34, 42, 15)) {
                 filter = i;
+                if (tab == 1) NovaClient.switchProfile(i);
                 search.setText("");
                 build();
                 return;

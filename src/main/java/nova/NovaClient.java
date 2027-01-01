@@ -52,7 +52,8 @@ public class NovaClient {
             "TNT Timer", "No Pumpkin Blur", "Butterfly Wings", "Rune Circle", "Orbit Swords", "Planet Rings",
             "Bunny Ears", "Phoenix Wings", "Crystal Wings", "Fox Tail", "Back Katanas", "Music Notes",
             "Heart Trail", "Lightning Aura", "Galaxy Orbit", "Jetpack", "Propeller Cap",
-            "Hotbar Scroll"};
+            "Hotbar Scroll", "Power Aura", "Frost Aura", "Shadow Aura", "Rainbow Aura", "Sakura Aura",
+            "Bandana", "Face Mask"};
     static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
     static File gameDir;
@@ -146,6 +147,12 @@ public class NovaClient {
             saveOption("Red menu", true);
         }
         MinecraftForge.EVENT_BUS.register(new Menus());
+        // The dark red start screen is the new default; other themes stay in Settings
+        if (!config.get("options", "Shadow theme", false).getBoolean()) {
+            titleStyle = Themes.NAMES.length - 1;
+            saveOption("Start screen", titleStyle);
+            saveOption("Shadow theme", true);
+        }
         net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(new SeCommand());
         MinecraftForge.EVENT_BUS.register(new Sync());
         MinecraftForge.EVENT_BUS.register(pvp);
@@ -212,30 +219,37 @@ public class NovaClient {
         config.save();
     }
 
-    /** Saves the current toggles and HUD layout, then loads the next of three profiles. */
     static void nextProfile() {
+        switchProfile((profile + 1) % 3);
+    }
+
+    /** Saves what is on now, with its colours, sizes and layout, then loads another profile. */
+    static void switchProfile(int target) {
+        if (target == profile) return;
+        String category = "profile" + profile;
         for (int i = 0; i < NAMES.length; i++) {
-            String category = "profile" + profile;
             config.get(category, NAMES[i], false).set(enabled[i]);
             config.get(category, NAMES[i] + " x", 0).set(pos[i][0]);
             config.get(category, NAMES[i] + " y", 0).set(pos[i][1]);
         }
-        config.get("profile" + profile, "Cape style", 0).set(cape);
-        profile = (profile + 1) % 3;
+        config.get(category, "Cape style", 0).set(cape);
+        Style.saveProfile(category);
+        profile = target;
         saveOption("Profile", profile);
-        String category = "profile" + profile;
-        if (config.hasKey(category, "Cape style")) {
-            cape = Math.max(0, Math.min(Capes.STYLES.length - 1, config.get(category, "Cape style", 0).getInt()));
-            saveOption("Cape style", cape);
-        }
+        category = "profile" + profile;
+        // A profile that was never used starts as a copy of the one before it
         for (int i = 0; i < NAMES.length; i++) {
-            // A profile that was never saved starts as a copy of the previous one
             if (!config.hasKey(category, NAMES[i])) continue;
             // toggle() applies side effects such as video settings
             if (config.get(category, NAMES[i], false).getBoolean() != enabled[i]) toggle(i);
             pos[i][0] = config.get(category, NAMES[i] + " x", 0).getInt();
             pos[i][1] = config.get(category, NAMES[i] + " y", 0).getInt();
         }
+        if (config.hasKey(category, "Cape style")) {
+            cape = Math.max(0, Math.min(Capes.STYLES.length - 1, config.get(category, "Cape style", 0).getInt()));
+            saveOption("Cape style", cape);
+        }
+        Style.loadProfile(category);
         savePositions();
         Sync.reloadFiles();
     }

@@ -24,10 +24,12 @@ final class Look {
         speed = new int[modules];
         shape = new int[modules];
         java.util.Arrays.fill(speed, 1);
+        java.util.Arrays.fill(size, 100);
+        java.util.Arrays.fill(color, -1);
     }
 
     static boolean isCosmetic(int i) {
-        return (i >= 9 && i <= 23) || (i >= 65 && i <= 79);
+        return (i >= 9 && i <= 23) || (i >= 65 && i <= 79) || i >= 81;
     }
 
     String encode(String name) {
@@ -39,10 +41,13 @@ final class Look {
             if (!on[i] || !isCosmetic(i)) continue;
             JsonArray item = new JsonArray();
             item.add(new com.google.gson.JsonPrimitive(i));
-            item.add(new com.google.gson.JsonPrimitive(size[i]));
-            item.add(new com.google.gson.JsonPrimitive(color[i]));
+            // The 2nd and 3rd numbers are what older versions understand
+            item.add(new com.google.gson.JsonPrimitive(2));
+            item.add(new com.google.gson.JsonPrimitive(0));
             item.add(new com.google.gson.JsonPrimitive(speed[i]));
             item.add(new com.google.gson.JsonPrimitive(shape[i]));
+            item.add(new com.google.gson.JsonPrimitive(size[i]));
+            item.add(new com.google.gson.JsonPrimitive(color[i]));
             worn.add(item);
         }
         o.add("worn", worn);
@@ -54,25 +59,26 @@ final class Look {
     }
 
     /** Reads a message from someone else. Returns null for anything that does not fit. */
-    static Object[] decode(String text, int modules, int sizes, int colors, int capes) {
+    static Object[] decode(String text, int modules, int capes) {
         try {
             JsonObject o = new JsonParser().parse(text).getAsJsonObject();
             if (o.get("se").getAsInt() != 1) return null;
             String name = o.get("name").getAsString();
             if (!name.matches("[A-Za-z0-9_]{1,16}")) return null;
             Look look = new Look(modules);
-            for (int i = 0; i < modules; i++) look.size[i] = Math.min(2, sizes - 1);
             for (JsonElement e : o.getAsJsonArray("worn")) {
                 JsonArray item = e.getAsJsonArray();
                 int i = item.get(0).getAsInt();
                 if (i < 0 || i >= modules || !isCosmetic(i)) continue;
                 look.on[i] = true;
-                look.size[i] = clamp(item.get(1).getAsInt(), sizes);
-                look.color[i] = clamp(item.get(2).getAsInt(), colors);
                 // Older versions of the client send only the first three numbers
                 if (item.size() > 4) {
                     look.speed[i] = clamp(item.get(3).getAsInt(), 4);
                     look.shape[i] = clamp(item.get(4).getAsInt(), 4);
+                }
+                if (item.size() > 6) {
+                    look.size[i] = Math.max(50, Math.min(200, item.get(5).getAsInt()));
+                    look.color[i] = Math.max(-2, Math.min(0xFFFFFF, item.get(6).getAsInt()));
                 }
             }
             look.cape = clamp(o.get("cape").getAsInt(), capes);

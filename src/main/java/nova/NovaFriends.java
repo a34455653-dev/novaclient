@@ -19,49 +19,57 @@ import java.util.List;
 
 /** Friends list with a chat that works on any server, plus opening your world to friends. */
 public class NovaFriends extends GuiScreen {
-    private static final int PER_PAGE = 3;
-
     private final GuiScreen parent;
     private final List<String> friends = new ArrayList<String>();
     private GuiTextField name;
     private GuiTextField message;
     private String to = "";
     private int page;
+    private int x, y, w, h, perPage;
 
     NovaFriends(GuiScreen parent) {
         this.parent = parent;
     }
 
+    /** Friends on the left, chat on the right, buttons along the bottom. */
     @Override
     public void initGui() {
         Keyboard.enableRepeatEvents(true);
+        w = Math.min(width - 12, 430);
+        h = Math.min(height - 12, 236);
+        x = (width - w) / 2;
+        y = (height - h) / 2;
+        perPage = Math.max(1, (h - 96) / 20);
         friends.clear();
         friends.addAll(Arrays.asList(NovaClient.friends()));
-        name = new GuiTextField(0, fontRendererObj, width / 2 - 128, 24, 180, 16);
+        String typedName = name == null ? "" : name.getText();
+        String typedMessage = message == null ? "" : message.getText();
+        name = new GuiTextField(0, fontRendererObj, x + 10, y + 26, 108, 16);
         name.setMaxStringLength(16);
-        message = new GuiTextField(1, fontRendererObj, width / 2 - 128, height - 50, 200, 16);
+        name.setText(typedName);
+        message = new GuiTextField(1, fontRendererObj, x + 180, y + h - 52, w - 238, 16);
         message.setMaxStringLength(200);
+        message.setText(typedMessage);
         message.setFocused(true);
         rebuild();
     }
 
     private void rebuild() {
+        page = Math.max(0, Math.min(page, (friends.size() - 1) / perPage));
         buttonList.clear();
-        buttonList.add(new Ui.Button(1, width / 2 + 58, 22, 70, 20, "Add friend"));
-        for (int row = 0; row < PER_PAGE && page * PER_PAGE + row < friends.size(); row++) {
-            int y = 46 + row * 20;
-            buttonList.add(new Ui.Button(100 + row, width / 2 - 4, y, 44, 18, "Chat"));
-            buttonList.add(new Ui.Button(200 + row, width / 2 + 44, y, 60, 18, "Party"));
-            buttonList.add(new Ui.Button(300 + row, width / 2 + 108, y, 20, 18, "X"));
+        buttonList.add(new Ui.Button(1, x + 122, y + 24, 44, 20, "Add"));
+        for (int row = 0; row < perPage && page * perPage + row < friends.size(); row++) {
+            int rowY = y + 48 + row * 20;
+            buttonList.add(new Ui.Button(100 + row, x + 74, rowY, 34, 18, "Chat"));
+            buttonList.add(new Ui.Button(200 + row, x + 110, rowY, 38, 18, "Party"));
+            buttonList.add(new Ui.Button(300 + row, x + 150, rowY, 16, 18, "X"));
         }
-        buttonList.add(new Ui.Button(5, width / 2 + 76, height - 52, 52, 20, "Send"));
-        buttonList.add(new Ui.Button(6, width / 2 - 128, height - 26, 76, 20, to.isEmpty() ? "To: everyone" : "To everyone"));
-        buttonList.add(new Ui.Button(2, width / 2 - 48, height - 26, 46, 20, "Back"));
-        buttonList.add(new Ui.Button(3, width / 2 + 2, height - 26, 20, 20, "<"));
-        buttonList.add(new Ui.Button(4, width / 2 + 24, height - 26, 20, 20, ">"));
-        if (mc.isSingleplayer()) {
-            buttonList.add(new Ui.Button(7, width / 2 + 48, height - 26, 80, 20, "Open world"));
-        }
+        buttonList.add(new Ui.Button(3, x + 10, y + h - 52, 20, 18, "<"));
+        buttonList.add(new Ui.Button(4, x + 32, y + h - 52, 20, 18, ">"));
+        buttonList.add(new Ui.Button(5, x + w - 54, y + h - 54, 46, 20, "Send"));
+        buttonList.add(new Ui.Button(2, x + 10, y + h - 26, 60, 20, "Back"));
+        if (!to.isEmpty()) buttonList.add(new Ui.Button(6, x + 180, y + h - 26, 110, 20, "Talk to everyone"));
+        if (mc.isSingleplayer()) buttonList.add(new Ui.Button(7, x + w - 88, y + h - 26, 80, 20, "Open world"));
     }
 
     private void add() {
@@ -116,7 +124,7 @@ public class NovaFriends extends GuiScreen {
         else if (id == 3 && page > 0) {
             page--;
             rebuild();
-        } else if (id == 4 && (page + 1) * PER_PAGE < friends.size()) {
+        } else if (id == 4 && (page + 1) * perPage < friends.size()) {
             page++;
             rebuild();
         } else if (id == 5) send();
@@ -125,7 +133,7 @@ public class NovaFriends extends GuiScreen {
             rebuild();
         } else if (id == 7) openWorld();
         else if (id >= 100) {
-            int index = page * PER_PAGE + id % 100;
+            int index = page * perPage + id % 100;
             String friend = friends.get(index);
             if (id >= 300) {
                 friends.remove(index);
@@ -141,44 +149,50 @@ public class NovaFriends extends GuiScreen {
 
     @Override
     protected void keyTyped(char c, int key) throws IOException {
-        if (key == Keyboard.KEY_RETURN) {
+        if (key == Keyboard.KEY_ESCAPE) mc.displayGuiScreen(parent);
+        else if (key == Keyboard.KEY_RETURN) {
             if (name.isFocused()) add();
             else send();
-        } else if (!name.textboxKeyTyped(c, key) && !message.textboxKeyTyped(c, key)) {
-            super.keyTyped(c, key);
-        }
+        } else if (!name.textboxKeyTyped(c, key)) message.textboxKeyTyped(c, key);
     }
 
     @Override
-    protected void mouseClicked(int x, int y, int button) throws IOException {
-        super.mouseClicked(x, y, button);
-        name.mouseClicked(x, y, button);
-        message.mouseClicked(x, y, button);
+    protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
+        super.mouseClicked(mouseX, mouseY, button);
+        name.mouseClicked(mouseX, mouseY, button);
+        message.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawRect(0, 0, width, height, 0xC0000000);
-        drawCenteredString(fontRendererObj, "Friends", width / 2, 10, NovaClient.accentColor());
+        drawRect(0, 0, width, height, 0xA0000000);
+        Ui.round(x, y, w, h, 9, Ui.bg());
+        Ui.round(x + 174, y + 22, w - 182, h - 82, 5, Ui.side());
+        drawString(fontRendererObj, "Friends", x + 10, y + 9, NovaClient.accentColor());
+        drawString(fontRendererObj, to.isEmpty() ? "Group chat" : "Chat with " + to, x + 180, y + 9, 0xFFFFFF);
         name.drawTextBox();
-        for (int row = 0; row < PER_PAGE && page * PER_PAGE + row < friends.size(); row++) {
-            String friend = friends.get(page * PER_PAGE + row);
+        if (friends.isEmpty()) drawString(fontRendererObj, "Type a name, press Add", x + 10, y + 54, 0x888899);
+        for (int row = 0; row < perPage && page * perPage + row < friends.size(); row++) {
+            String friend = friends.get(page * perPage + row);
             boolean here = Sync.players.containsKey(friend.toLowerCase())
                     || (mc.getNetHandler() != null && mc.getNetHandler().getPlayerInfo(friend) != null);
-            drawString(fontRendererObj, friend, width / 2 - 128, 51 + row * 20, here ? 0x55FF55 : 0xAAAAAA);
+            drawString(fontRendererObj, fontRendererObj.trimStringToWidth(friend, 60), x + 10, y + 53 + row * 20,
+                    here ? 0x55FF55 : 0xAAAAAA);
         }
-        // Newest messages sit just above the text box
-        int bottom = height - 64;
+        // Wrapped messages, newest at the bottom of the box
+        List<String> lines = new ArrayList<String>();
         synchronized (Sync.chat) {
-            int shown = 0;
-            for (int i = Sync.chat.size() - 1; i >= 0 && bottom - shown * 10 > 108; i--, shown++) {
-                drawString(fontRendererObj, fontRendererObj.trimStringToWidth(Sync.chat.get(i), 256), width / 2 - 128,
-                        bottom - shown * 10, 0xEEEEEE);
-            }
+            for (String line : Sync.chat) lines.addAll(fontRendererObj.listFormattedStringToWidth(line, w - 194));
         }
-        String hint = Sync.code.isEmpty() ? "Set a group code in Skins & Sync to chat"
-                : "Sending to " + (to.isEmpty() ? "everyone in your group" : to) + " - or type /se hi";
-        drawString(fontRendererObj, hint, width / 2 - 128, height - 62 + 10 - 9, Sync.code.isEmpty() ? 0xFFAA55 : 0x9999AA);
+        if (Sync.code.isEmpty()) {
+            lines.addAll(fontRendererObj.listFormattedStringToWidth(
+                    "To chat, you and your friend set the same group code in Skins & Sync.", w - 194));
+        }
+        int fit = (h - 90) / 10;
+        int first = Math.max(0, lines.size() - fit);
+        for (int i = first; i < lines.size(); i++) {
+            drawString(fontRendererObj, lines.get(i), x + 180, y + 26 + (i - first) * 10, 0xEEEEEE);
+        }
         message.drawTextBox();
         super.drawScreen(mouseX, mouseY, partialTicks);
     }

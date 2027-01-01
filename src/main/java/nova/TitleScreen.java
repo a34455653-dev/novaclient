@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.client.GuiModList;
+import org.lwjgl.Sys;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -26,7 +26,8 @@ import java.util.Map;
 
 /** Main menu: buttons on the left, your character on the right, a cosy scene behind. */
 public class TitleScreen extends GuiScreen {
-    private static final String[] BUTTONS = {"Singleplayer", "Multiplayer", "Mod Menu", "Options", "Forge Mods", "Quit"};
+    private static final String[] BUTTONS = {"Singleplayer", "Multiplayer", "Cosmetics", "Screenshots",
+            "Mod Menu", "Options", "Quit"};
     private final long openedAt = Minecraft.getSystemTime();
     private static long introStart;
     private static ResourceLocation custom;
@@ -50,7 +51,7 @@ public class TitleScreen extends GuiScreen {
     }
 
     private int buttonY(int i) {
-        return height / 2 - BUTTONS.length * 12 + 18 + i * 24;
+        return height / 2 - BUTTONS.length * 11 + 16 + i * 22;
     }
 
     private int buttonX() {
@@ -69,34 +70,27 @@ public class TitleScreen extends GuiScreen {
         scene(width, height);
         int left = buttonX();
 
+        // Dark column holding the logo and the buttons
+        Ui.round(left - 8, buttonY(0) - 34, 156, buttonY(BUTTONS.length) - buttonY(0) + 40, 8, 0x99101012);
         GlStateManager.pushMatrix();
-        GlStateManager.translate(left, buttonY(0) - 36, 0);
-        GlStateManager.scale(3F, 3F, 1F);
-        String logo = "SEclient";
-        int lx = 0;
-        for (int i = 0; i < logo.length(); i++) {
-            String letter = logo.substring(i, i + 1);
-            // A wave runs through the letters with a light sweeping across them
-            float shine = (float) Math.max(0, Math.sin(time * 2.2 - i * 0.55));
-            int base = i < 2 ? accent : 0xFFFFFF;
-            int color = shine > 0.92F ? 0xFFF4B0 : base;
-            fontRendererObj.drawStringWithShadow(letter, lx, (float) Math.sin(time * 3 - i * 0.6) * 1.6F, color);
-            lx += fontRendererObj.getStringWidth(letter);
-        }
+        GlStateManager.translate(left + 70, buttonY(0) - 25, 0);
+        GlStateManager.scale(2F, 2F, 1F);
+        int half = fontRendererObj.getStringWidth("SEclient") / 2;
+        fontRendererObj.drawStringWithShadow("SE", -half, 0, 0xFF4455);
+        fontRendererObj.drawStringWithShadow("client", -half + fontRendererObj.getStringWidth("SE"), 0, 0xFFFFFF);
         GlStateManager.popMatrix();
 
         for (int i = 0; i < BUTTONS.length; i++) {
             int y = buttonY(i);
             // Buttons slide in one after another
-            float slide = Math.max(0F, Math.min(1F, in * 2F - i * 0.18F));
-            boolean over = NovaMenu.inside(mouseX, mouseY, left, y, 140, 20);
+            float slide = Math.max(0F, Math.min(1F, in * 2F - i * 0.16F));
+            boolean over = NovaMenu.inside(mouseX, mouseY, left, y, 140, 19);
             hover[i] += ((over ? 1F : 0F) - hover[i]) * 0.2F;
-            int x = left - (int) ((1F - slide) * 200);
-            Ui.round(x, y, 140 + (int) (hover[i] * 14), 20, 6, over ? 0xDD000000 | accent : 0xAA101018);
-            Ui.round(x + 3, y + 4, 2, 12, 1, 0xFF000000 | accent);
-            float sweep = (time * 90 + i * 24) % 420;
-            if (sweep < 120) Ui.round(x + 6 + sweep, y + 2, 8, 16, 3, 0x22FFFFFF);
-            drawString(fontRendererObj, BUTTONS[i], x + 12 + (int) (hover[i] * 4), y + 6, 0xFFFFFF);
+            int x = left - (int) ((1F - slide) * 220);
+            boolean red = i == 4;
+            Ui.round(x, y, 140, 19, 3, red ? (over ? 0xFFE03040 : 0xFFB41E2C) : over ? 0xEE34343A : 0xDD1C1C20);
+            if (hover[i] > 0.05F) Ui.round(x, y, 2 + hover[i] * 2, 19, 1, 0xFFFF4455);
+            drawCenteredString(fontRendererObj, BUTTONS[i], x + 70, y + 6, 0xFFFFFF);
         }
 
         character(mouseX, mouseY, time);
@@ -118,7 +112,7 @@ public class TitleScreen extends GuiScreen {
         drawCenteredString(fontRendererObj, "Themes", width - 60, 57, 0xFFFFFF);
 
         intro();
-        drawString(fontRendererObj, "SEclient 2.2 - drag your character to spin it", 4, height - 11, 0xDDDDDD);
+        drawString(fontRendererObj, "SEclient 2.3 - drag your character to spin it", 4, height - 11, 0xDDDDDD);
     }
 
     private void character(int mouseX, int mouseY, float time) {
@@ -244,12 +238,18 @@ public class TitleScreen extends GuiScreen {
     protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
         if (button != 0) return;
         for (int i = 0; i < BUTTONS.length; i++) {
-            if (!NovaMenu.inside(mouseX, mouseY, buttonX(), buttonY(i), 140, 20)) continue;
+            if (!NovaMenu.inside(mouseX, mouseY, buttonX(), buttonY(i), 140, 19)) continue;
             if (i == 0) mc.displayGuiScreen(new GuiSelectWorld(this));
             else if (i == 1) mc.displayGuiScreen(new GuiMultiplayer(this));
-            else if (i == 2) mc.displayGuiScreen(new NovaMenu(this));
-            else if (i == 3) mc.displayGuiScreen(new GuiOptions(this, mc.gameSettings));
-            else if (i == 4) mc.displayGuiScreen(new GuiModList(this));
+            else if (i == 2) {
+                NovaMenu.showCosmetics();
+                mc.displayGuiScreen(new NovaMenu(this));
+            } else if (i == 3) {
+                File shots = new File(NovaClient.gameDir, "screenshots");
+                shots.mkdirs();
+                Sys.openURL(shots.toURI().toString());
+            } else if (i == 4) mc.displayGuiScreen(new NovaMenu(this));
+            else if (i == 5) mc.displayGuiScreen(new GuiOptions(this, mc.gameSettings));
             else mc.shutdown();
             return;
         }

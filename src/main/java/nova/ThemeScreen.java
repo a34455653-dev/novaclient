@@ -11,7 +11,7 @@ import java.io.IOException;
 
 /** Live previews of every start screen theme. */
 public class ThemeScreen extends GuiScreen {
-    private static final int COLUMNS = 5;
+    private static final int COLUMNS = 6;
     private final GuiScreen parent;
     private int cardW;
     private int cardH;

@@ -258,8 +258,7 @@ public class Sync {
                 }
                 continue;
             }
-            Object[] read = Look.decode(message.text, NovaClient.NAMES.length, Style.SIZES.length,
-                    Style.COLORS.length, Capes.STYLES.length);
+            Object[] read = Look.decode(message.text, NovaClient.NAMES.length, Capes.STYLES.length);
             if (read == null || ((String) read[0]).equalsIgnoreCase(name)) continue;
             receive(((String) read[0]).toLowerCase(), (Look) read[1]);
         }

@@ -42,7 +42,7 @@ public class Cosmetics {
         double sneak = player.isSneaking() ? -0.25 : 0;
         GlStateManager.pushMatrix();
         GlStateManager.translate(event.x, event.y + sneak, event.z);
-        draw(look.on, body, head, pitch, speed);
+        draw(player, look.on, body, head, pitch, speed);
         GlStateManager.popMatrix();
     }
 
@@ -60,11 +60,36 @@ public class Cosmetics {
     void preview(float body, float head, float pitch) {
         Look look = Sync.ownLook();
         wear(look, look.cape == Capes.STYLES.length - 1 ? Capes.customTexture() : null, Capes.frames());
-        draw(look.on, body, head, pitch, 0F);
+        draw(this, look.on, body, head, pitch, 0F);
     }
 
-    private void draw(boolean[] on, float body, float head, float pitch, final float speed) {
-        time = (Minecraft.getSystemTime() % 3600000L) / 1000F;
+    /** How each player has been moving, so wings speed up and slow down without jumping. */
+    private static final class Motion {
+        long last = Minecraft.getSystemTime();
+        double flow;
+        float speed;
+    }
+
+    private final java.util.Map<Object, Motion> motions = new java.util.WeakHashMap<Object, Motion>();
+    private float flow;
+    private float mult = 1F;
+
+    /** Animation time that runs faster while its owner moves. */
+    private float moving() {
+        return flow * mult;
+    }
+
+    private void draw(Object who, boolean[] on, float body, float head, float pitch, float target) {
+        long now = Minecraft.getSystemTime();
+        Motion motion = motions.get(who);
+        if (motion == null) motions.put(who, motion = new Motion());
+        float passed = Math.min(0.1F, (now - motion.last) / 1000F);
+        motion.last = now;
+        motion.speed += (target - motion.speed) * Math.min(1F, passed * 3F);
+        motion.flow += passed * (1F + motion.speed * 1.4F);
+        final float speed = motion.speed;
+        flow = (float) motion.flow;
+        time = (now % 3600000L) / 1000F;
         GlStateManager.disableTexture2D();
         GlStateManager.disableLighting();
         GlStateManager.disableCull();
@@ -78,13 +103,13 @@ public class Cosmetics {
         // Parts that follow the body
         GlStateManager.pushMatrix();
         GlStateManager.rotate(-body, 0F, 1F, 0F);
-        if (on[11]) part(11, 1.28, -0.17, t -> wings(t, speed));
+        if (on[11]) part(11, 1.28, -0.17, t -> wings(moving(), speed));
         if (on[15]) part(15, 1.39, -0.15, t -> cape(t, speed));
-        if (on[18]) part(18, 1.25, -0.19, t -> dragonWings(t, speed));
-        if (on[65]) part(65, 1.25, -0.18, t -> butterfly(t, speed));
-        if (on[70]) part(70, 1.28, -0.19, t -> phoenix(t, speed));
-        if (on[71]) part(71, 1.28, -0.20, t -> crystalWings(t, speed));
-        if (on[72]) part(72, 0.75, -0.15, t -> tail(t, speed));
+        if (on[18]) part(18, 1.25, -0.19, t -> dragonWings(moving(), speed));
+        if (on[65]) part(65, 1.25, -0.18, t -> butterfly(moving(), speed));
+        if (on[70]) part(70, 1.28, -0.19, t -> phoenix(moving(), speed));
+        if (on[71]) part(71, 1.28, -0.20, t -> crystalWings(moving(), speed));
+        if (on[72]) part(72, 0.75, -0.15, t -> tail(moving(), speed));
         if (on[73]) part(73, 1.1, -0.19, t -> katanas(t));
         if (on[78]) part(78, 1.05, -0.2, t -> jetpack(t));
         GlStateManager.popMatrix();
@@ -104,6 +129,8 @@ public class Cosmetics {
         if (on[20]) part(20, 1.66, 0, t -> headphones(t));
         if (on[69]) part(69, 1.86, 0, t -> bunny(t));
         if (on[79]) part(79, 1.86, 0, t -> propeller(t));
+        if (on[86]) part(86, 1.75, 0, t -> bandana(moving(), speed));
+        if (on[87]) part(87, 1.52, 0, t -> faceMask(t));
         GlStateManager.popMatrix();
 
         if (on[66]) part(66, 0, 0, t -> runes(t));
@@ -118,6 +145,11 @@ public class Cosmetics {
         if (on[75]) part(75, 1.0, 0, t -> hearts(t));
         if (on[76]) part(76, 1.0, 0, t -> lightning(t));
         if (on[77]) part(77, 1.2, 0, t -> galaxy(t));
+        if (on[81]) part(81, 0, 0, t -> powerAura(t));
+        if (on[82]) part(82, 0, 0, t -> frostAura(t));
+        if (on[83]) part(83, 0, 0, t -> shadowAura(t));
+        if (on[84]) part(84, 0, 0, t -> rainbowAura(t));
+        if (on[85]) part(85, 0, 0, t -> sakuraAura(t));
 
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.color(1F, 1F, 1F, 1F);
@@ -126,6 +158,163 @@ public class Cosmetics {
         GlStateManager.enableCull();
         GlStateManager.enableLighting();
         GlStateManager.enableTexture2D();
+    }
+
+    private void powerAura(float time) {
+        // Tall tongues of energy that flicker around the whole body
+        for (int i = 0; i < 28; i++) {
+            double a = i * Math.PI / 14 + Math.sin(time + i) * 0.1;
+            double life = (time * 1.6 + i * 0.381) % 1.0;
+            double r = 0.55 - life * 0.2;
+            double base = life * 1.3;
+            double tall = (0.55 + 0.35 * Math.sin(time * 9 + i * 2)) * (1 - life);
+            int alpha = (int) (200 * (1 - life));
+            WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+            point(wr, Math.cos(a - 0.14) * r, base, Math.sin(a - 0.14) * r, 0xFFB000, alpha);
+            point(wr, Math.cos(a + 0.14) * r, base, Math.sin(a + 0.14) * r, 0xFFB000, alpha);
+            point(wr, Math.cos(a) * r * 0.9, base + tall, Math.sin(a) * r * 0.9, 0xFFF8B0, 0);
+            end();
+        }
+        double pulse = (time * 1.4) % 1.0;
+        ring(0.04, 0.4 + pulse * 0.6, 0.5 + pulse * 0.6, 0xFFE060, (int) (220 * (1 - pulse)), 0);
+        lightningBolts(time, 2, 0xFFFFC0);
+    }
+
+    private void lightningBolts(float time, int count, int color) {
+        java.util.Random random = new java.util.Random((int) (time * 12) * 17L);
+        for (int bolt = 0; bolt < count; bolt++) {
+            double a = random.nextDouble() * Math.PI * 2;
+            double y = 0.3 + random.nextDouble() * 1.4;
+            WorldRenderer wr = begin(GL11.GL_LINE_STRIP);
+            for (int i = 0; i < 5; i++) {
+                point(wr, Math.cos(a) * 0.55, y, Math.sin(a) * 0.55, color, 255);
+                a += 0.2;
+                y += (random.nextDouble() - 0.5) * 0.4;
+            }
+            end();
+        }
+    }
+
+    private void frostAura(float time) {
+        ring(0.03, 0.55, 0.95, 0x9FE8FF, 150, 0);
+        for (int i = 0; i < 10; i++) {
+            double a = time * 0.7 + i * Math.PI / 5;
+            double y = 0.35 + (i % 5) * 0.4 + Math.sin(time * 2 + i) * 0.12;
+            double x = Math.cos(a) * 0.72;
+            double z = Math.sin(a) * 0.72;
+            // A six-armed snowflake that turns as it circles
+            for (int arm = 0; arm < 6; arm++) {
+                double turn = arm * Math.PI / 3 + time * 1.5;
+                WorldRenderer wr = begin(GL11.GL_LINES);
+                point(wr, x, y, z, 0xFFFFFF, 255);
+                point(wr, x + Math.cos(turn) * 0.1, y + Math.sin(turn) * 0.1, z, 0x8FD8FF, 255);
+                end();
+            }
+        }
+        for (int i = 0; i < 9; i++) {
+            double a = i * Math.PI * 2 / 9;
+            double tall = 0.14 + 0.1 * Math.abs(Math.sin(time * 1.5 + i));
+            gem(Math.cos(a) * 0.65, tall * 0.8, Math.sin(a) * 0.65, 0.05, tall, 0xBFEFFF);
+        }
+    }
+
+    private void shadowAura(float time) {
+        for (int i = 0; i < 46; i++) {
+            double life = (time * 0.55 + i * 0.173) % 1.0;
+            double a = i * 2.39996 + time * 1.4;
+            double r = 0.55 - life * 0.25 + Math.sin(time * 3 + i) * 0.06;
+            double size = 0.11 * Math.sin(life * Math.PI);
+            gem(Math.cos(a) * r, life * 2.0, Math.sin(a) * r, size, size * 1.4, i % 3 == 0 ? 0x7A1FD0 : 0x1A0826);
+        }
+        ring(0.03, 0.3, 0.85, 0x3A0A5A, 210, 0);
+    }
+
+    private void rainbowAura(float time) {
+        for (int ribbon = 0; ribbon < 3; ribbon++) {
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= 40; i++) {
+                double f = i / 40.0;
+                double a = f * 7 + time * 2.2 + ribbon * Math.PI * 2 / 3;
+                double r = 0.65;
+                int color = rgb((float) f + time * 0.25F + ribbon / 3F, 0.75F, 1F);
+                int alpha = (int) (230 * Math.sin(f * Math.PI));
+                point(wr, Math.cos(a) * r, f * 2.1, Math.sin(a) * r, color, alpha);
+                point(wr, Math.cos(a) * r, f * 2.1 + 0.09, Math.sin(a) * r, color, alpha);
+            }
+            end();
+        }
+    }
+
+    private void sakuraAura(float time) {
+        for (int i = 0; i < 34; i++) {
+            double life = (time * 0.3 + i * 0.0931) % 1.0;
+            double a = i * 2.39996 + time * 1.1;
+            double r = 0.45 + 0.35 * Math.sin(life * Math.PI);
+            double x = Math.cos(a) * r;
+            double y = 2.1 - life * 2.1;
+            double z = Math.sin(a) * r;
+            double flip = Math.sin(time * 4 + i);
+            WorldRenderer wr = begin(GL11.GL_QUADS);
+            point(wr, x - 0.06, y, z, 0xFFF0F5, 240);
+            point(wr, x, y + 0.035 * flip, z + 0.035, 0xFF9EC4, 230);
+            point(wr, x + 0.06, y, z, 0xFF7AB0, 230);
+            point(wr, x, y - 0.035 * flip, z - 0.035, 0xFF9EC4, 230);
+            end();
+        }
+    }
+
+    /** A cloth band round the forehead with two tails that flutter behind. */
+    private void bandana(float time, float speed) {
+        double s = 0.27;
+        double[][] corners = {{-s, s}, {s, s}, {s, -s}, {-s, -s}};
+        for (int i = 0; i < 4; i++) {
+            double[] a = corners[i];
+            double[] b = corners[(i + 1) % 4];
+            WorldRenderer wr = begin(GL11.GL_QUADS);
+            point(wr, a[0], 1.69, a[1], 0xB0101C, 255);
+            point(wr, b[0], 1.69, b[1], 0xB0101C, 255);
+            point(wr, b[0], 1.79, b[1], 0xE8283A, 255);
+            point(wr, a[0], 1.79, a[1], 0xE8283A, 255);
+            end();
+        }
+        gem(0, 1.74, -s - 0.02, 0.07, 0.06, 0xC0141F);
+        gem(0, 1.74, s + 0.005, 0.035, 0.035, 0xFFFFFF);
+        for (int side = -1; side <= 1; side += 2) {
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= 10; i++) {
+                double f = i / 10.0;
+                double wave = Math.sin(time * 5 - f * 5 + side) * 0.07 * f;
+                double x = side * (0.03 + f * 0.14) + wave * 0.5;
+                double y = 1.74 - f * (0.38 - speed * 0.3) + wave;
+                double z = -s - 0.03 - f * (0.18 + speed * 0.22);
+                point(wr, x, y + 0.04 - f * 0.01, z, 0xE8283A, 255);
+                point(wr, x, y - 0.04 + f * 0.01, z, 0x9A0C16, 255);
+            }
+            end();
+        }
+    }
+
+    private void faceMask(float time) {
+        double s = 0.272;
+        WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+        point(wr, 0, 1.53, s + 0.004, 0x2A2A34, 255);
+        point(wr, -s, 1.62, s, 0x181820, 255);
+        point(wr, s, 1.62, s, 0x181820, 255);
+        point(wr, s, 1.52, s, 0x181820, 255);
+        point(wr, 0, 1.36, s + 0.004, 0x101016, 255);
+        point(wr, -s, 1.52, s, 0x181820, 255);
+        point(wr, -s, 1.62, s, 0x181820, 255);
+        end();
+        for (int side = -1; side <= 1; side += 2) {
+            wr = begin(GL11.GL_QUADS);
+            point(wr, side * s, 1.57, s, 0x181820, 255);
+            point(wr, side * s, 1.62, s, 0x181820, 255);
+            point(wr, side * s, 1.62, -s, 0x181820, 255);
+            point(wr, side * s, 1.57, -s, 0x181820, 255);
+            end();
+        }
+        int trim = NovaClient.accentColor() & 0xFFFFFF;
+        gem(0, 1.50 + Math.sin(time * 2) * 0.004, s + 0.015, 0.035, 0.045, trim);
     }
 
     /** A wing beat: a quick downstroke and a slower recovery. */
@@ -145,7 +334,7 @@ public class Cosmetics {
     }
 
     private void phoenix(float time, float speed) {
-        float rate = 3F + speed * 4F;
+        float rate = 3F;
         for (int side = -1; side <= 1; side += 2) {
             GlStateManager.pushMatrix();
             GlStateManager.translate(side * 0.06, 1.28, -0.19);
@@ -167,7 +356,7 @@ public class Cosmetics {
     }
 
     private void crystalWings(float time, float speed) {
-        float rate = 2F + speed * 3F;
+        float rate = 2F;
         for (int side = -1; side <= 1; side += 2) {
             GlStateManager.pushMatrix();
             GlStateManager.translate(side * 0.1, 1.28, -0.2);
@@ -190,7 +379,7 @@ public class Cosmetics {
         double[] last = {0, 0.75, -0.14};
         for (int i = 1; i <= 12; i++) {
             double f = i / 12.0;
-            double x = Math.sin(time * (2.5 + speed * 3) - f * 3) * 0.28 * f;
+            double x = Math.sin(time * 2.5 - f * 3) * 0.28 * f;
             double y = 0.75 - Math.sin(f * Math.PI * 0.9) * 0.22 + f * f * 0.42;
             double z = -0.14 - f * 0.75;
             double width = 0.05 + Math.sin(f * Math.PI * 0.9) * 0.13;
@@ -330,10 +519,11 @@ public class Cosmetics {
     private void part(int module, double y, double z, java.util.function.Consumer<Float> draw) {
         GlStateManager.pushMatrix();
         GlStateManager.translate(0, y, z);
-        float scale = Style.SIZES[sizes[module]];
+        float scale = sizes[module] / 100F;
         GlStateManager.scale(scale, scale, scale);
         GlStateManager.translate(0, -y, -z);
-        tinted = colors[module] == 0 ? -1 : Style.colorValue(colors[module]);
+        tinted = colors[module] == Style.DEFAULT ? -1 : Style.colorValue(colors[module]);
+        mult = Style.SPEEDS[speeds[module]];
         current = this;
         shape = shapes[module];
         draw.accept(time * Style.SPEEDS[speeds[module]]);
@@ -345,7 +535,7 @@ public class Cosmetics {
     private static Cosmetics current;
 
     private void butterfly(float time, float speed) {
-        float flap = (float) Math.sin(time * (4F + speed * 4F));
+        float flap = (float) Math.sin(time * 4F);
         for (int side = -1; side <= 1; side += 2) {
             GlStateManager.pushMatrix();
             GlStateManager.translate(side * 0.05, 1.22, -0.18);
@@ -623,7 +813,7 @@ public class Cosmetics {
     }
 
     private void wings(float time, float speed) {
-        float rate = 2.8F + speed * 5F;
+        float rate = 2.8F;
         float flap = beat(time, rate);
         for (int side = -1; side <= 1; side += 2) {
             GlStateManager.pushMatrix();
@@ -689,7 +879,7 @@ public class Cosmetics {
                     int cx = col + (corner == 1 || corner == 2 ? 1 : 0);
                     int cy = row + (corner >= 2 ? 1 : 0);
                     double f = cy / 16.0;
-                    double wave = Math.sin(time * (3 + speed * 6) - f * 5 + cx * 0.15) * 0.06 * f;
+                    double wave = Math.sin(moving() * 3 - f * 5 + cx * 0.15) * 0.06 * f;
                     double x = 0.28 - cx * 0.056;
                     double y = 1.39 - f * 0.95 + f * f * speed * 0.3;
                     double z = -0.15 - f * (0.1 + speed * 0.55) + wave;
@@ -706,7 +896,7 @@ public class Cosmetics {
     }
 
     private void dragonWings(float time, float speed) {
-        float rate = 2.4F + speed * 4F;
+        float rate = 2.4F;
         float flap = beat(time, rate);
         double[][] tips = {{1.25, 0.55}, {1.20, -0.05}, {0.85, -0.45}, {0.40, -0.55}};
         for (int i = 0; i < tips.length; i++) tips[i][1] += beat(time - 0.18F - i * 0.04F, rate) * 0.16;

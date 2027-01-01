@@ -7,7 +7,7 @@ import java.util.Random;
 /** Animated start screen scenes. */
 final class Themes extends Gui {
     static final String[] NAMES = {"Cozy Cabin", "Snow", "Energy", "Aurora", "Sakura", "Synthwave", "Deep Ocean",
-            "Galaxy", "Rainy City", "Volcano"};
+            "Galaxy", "Rainy City", "Volcano", "Shadow"};
     private static final Themes G = new Themes();
 
     static void draw(int theme, int w, int h, float time) {
@@ -22,7 +22,8 @@ final class Themes extends Gui {
         else if (theme == 6) G.ocean(w, h, time);
         else if (theme == 7) G.galaxy(w, h, time);
         else if (theme == 8) G.city(w, h, time);
-        else G.volcano(w, h, time);
+        else if (theme == 9) G.volcano(w, h, time);
+        else G.shadow(w, h, time);
     }
 
     private static void dot(float x, float y, float r, int color) {
@@ -226,6 +227,39 @@ final class Themes extends Gui {
         }
         float flash = time % 7F;
         if (flash < 0.25F && (int) (flash * 30) % 2 == 0) drawRect(0, 0, w, h, 0x45DDE6FF);
+    }
+
+    /** Dim grey block hills drifting past, with a red glow. */
+    private void shadow(int w, int h, float time) {
+        drawGradientRect(0, 0, w, h, 0xFF2E2E32, 0xFF101012);
+        int[] colors = {0xFF3A3A40, 0xFF2A2A2F, 0xFF1B1B1F};
+        for (int layer = 0; layer < 3; layer++) {
+            int block = 8 + layer * 5;
+            float pan = time * (3 + layer * 5);
+            int first = (int) (pan / block);
+            float shift = pan % block;
+            for (int c = 0; c <= w / block + 1; c++) {
+                int column = c + first;
+                double wave = Math.sin(column * 0.23 + layer * 2) + 0.6 * Math.sin(column * 0.61 + layer);
+                int tall = ((int) (h * (0.46 - layer * 0.12) + wave * block * 1.6)) / block * block;
+                float x = c * block - shift;
+                Gui.drawRect((int) x, h - tall, (int) x + block, h, colors[layer]);
+                Gui.drawRect((int) x, h - tall, (int) x + block, h - tall + 2, 0x18FFFFFF);
+                if ((column * 7 + layer) % 11 == 0) {
+                    Gui.drawRect((int) x, h - tall - block * 3, (int) x + block, h - tall, colors[layer]);
+                    Gui.drawRect((int) x - block, h - tall - block * 4, (int) x + block * 2,
+                            h - tall - block * 2, colors[layer]);
+                }
+            }
+            // A thin haze between the layers softens the distance
+            drawRect(0, 0, w, h, 0x18141416);
+        }
+        drawGradientRect(0, h * 2 / 3, w, h, 0x00C01828, 0x50C01828);
+        for (int i = 0; i < 30; i++) {
+            float x = (i * 97) % Math.max(1, w) + (float) Math.sin(time + i) * 8;
+            float y = h - (i * 53 + time * (9 + i % 5 * 4)) % (h + 8);
+            dot(x, y, 1, 0x70FF4455);
+        }
     }
 
     private void volcano(int w, int h, float time) {

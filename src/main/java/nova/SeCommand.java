@@ -12,14 +12,16 @@ public class SeCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/se <message>";
+        return "/se [@friend] <message>";
     }
 
     @Override
     public void processCommand(ICommandSender sender, String[] args) {
         StringBuilder text = new StringBuilder();
-        for (String word : args) text.append(word).append(' ');
-        Sync.say("", text.toString());
+        // "/se @Name hi" goes to one friend only
+        String to = args.length > 1 && args[0].startsWith("@") ? args[0].substring(1) : "";
+        for (int i = to.isEmpty() ? 0 : 1; i < args.length; i++) text.append(args[i]).append(' ');
+        Sync.say(to, text.toString());
     }
 
     @Override

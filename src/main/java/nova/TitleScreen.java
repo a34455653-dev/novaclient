@@ -26,7 +26,7 @@ import java.util.Map;
 
 /** Main menu: buttons on the left, your character on the right, a cosy scene behind. */
 public class TitleScreen extends GuiScreen {
-    private static final String[] BUTTONS = {"Singleplayer", "Multiplayer", "Cosmetics", "Screenshots",
+    private static final String[] BUTTONS = {"Singleplayer", "Multiplayer", "Wardrobe", "Screenshots",
             "Mod Menu", "Options", "Quit"};
     private final long openedAt = Minecraft.getSystemTime();
     private static long introStart;
@@ -93,7 +93,7 @@ public class TitleScreen extends GuiScreen {
             drawCenteredString(fontRendererObj, BUTTONS[i], x + 70, y + 6, 0xFFFFFF);
         }
 
-        character(mouseX, mouseY, time);
+        character(cosmetics, characterX(), height * 0.85F, height * 0.27F, turn, mouseX, mouseY, time);
         String name = mc.getSession().getUsername();
         int cx = characterX();
         int nameHalf = fontRendererObj.getStringWidth(name) / 2 + 8;
@@ -115,10 +115,10 @@ public class TitleScreen extends GuiScreen {
         drawString(fontRendererObj, "SEclient 2.3 - drag your character to spin it", 4, height - 11, 0xDDDDDD);
     }
 
-    private void character(int mouseX, int mouseY, float time) {
-        int cx = characterX();
-        float s = height * 0.27F;
-        float feet = height * 0.85F;
+    /** Your character with skin and cosmetics, feet at (cx, feet), s pixels to a block. */
+    static void character(Cosmetics cosmetics, int cx, float feet, float s, float turn, int mouseX, int mouseY,
+                          float time) {
+        Minecraft mc = Minecraft.getMinecraft();
         ResourceLocation skin = Sync.ownSkin;
         boolean slim = Sync.slim;
         if (skin == null) {
@@ -242,8 +242,7 @@ public class TitleScreen extends GuiScreen {
             if (i == 0) mc.displayGuiScreen(new GuiSelectWorld(this));
             else if (i == 1) mc.displayGuiScreen(new GuiMultiplayer(this));
             else if (i == 2) {
-                NovaMenu.showCosmetics();
-                mc.displayGuiScreen(new NovaMenu(this));
+                mc.displayGuiScreen(new Wardrobe(this));
             } else if (i == 3) {
                 File shots = new File(NovaClient.gameDir, "screenshots");
                 shots.mkdirs();

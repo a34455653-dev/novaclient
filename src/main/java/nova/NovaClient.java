@@ -53,7 +53,8 @@ public class NovaClient {
             "Bunny Ears", "Phoenix Wings", "Crystal Wings", "Fox Tail", "Back Katanas", "Music Notes",
             "Heart Trail", "Lightning Aura", "Galaxy Orbit", "Jetpack", "Propeller Cap",
             "Hotbar Scroll", "Power Aura", "Frost Aura", "Shadow Aura", "Rainbow Aura", "Sakura Aura",
-            "Bandana", "Face Mask"};
+            "Bandana", "Face Mask", "Robotic Arm", "Crimson Fists", "Astral Orrery", "Ripple Hit",
+            "Lightning Kill", "Soul Kill", "Confetti Kill"};
     static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
     static File gameDir;
@@ -147,6 +148,10 @@ public class NovaClient {
             saveOption("Red menu", true);
         }
         MinecraftForge.EVENT_BUS.register(new Menus());
+        Shop.load();
+        Rewards rewards = new Rewards();
+        ClientRegistry.registerKeyBinding(rewards.chatKey);
+        MinecraftForge.EVENT_BUS.register(rewards);
         // The dark red start screen is the new default; other themes stay in Settings
         if (!config.get("options", "Shadow theme", false).getBoolean()) {
             titleStyle = Themes.NAMES.length - 1;
@@ -255,6 +260,14 @@ public class NovaClient {
     }
 
     static void toggle(int i) {
+        // Locked cosmetics have to be bought or won first
+        if (!enabled[i] && Shop.locked(i)) return;
+        // Only one kill effect at a time
+        if (!enabled[i] && i >= Rewards.LIGHTNING && i <= Rewards.CONFETTI) {
+            for (int other = Rewards.LIGHTNING; other <= Rewards.CONFETTI; other++) {
+                if (other != i && enabled[other]) toggle(other);
+            }
+        }
         enabled[i] = !enabled[i];
         config.get("modules", NAMES[i], false).set(enabled[i]);
         Minecraft mc = Minecraft.getMinecraft();

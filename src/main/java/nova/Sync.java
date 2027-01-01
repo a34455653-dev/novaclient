@@ -197,7 +197,7 @@ public class Sync {
         final String group = code;
         final String topic = "seclient-v1-" + (group.isEmpty() ? "public" : "g-" + group);
         final byte[] skin = skinBytes;
-        final byte[] cape = capeBytes != null && NovaClient.cape == Capes.STYLES.length - 1 ? capeBytes : null;
+        final byte[] cape = capeBytes != null && NovaClient.cape == Capes.CUSTOM ? capeBytes : null;
         WORKER.execute(new Runnable() {
             @Override
             public void run() {

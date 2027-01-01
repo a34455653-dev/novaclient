@@ -27,7 +27,7 @@ public class NovaMenu extends GuiScreen {
     private static final int[] MODS = {0, 1, 2, 3, 5, 6, 7, 8, 33, 34, 35, 36, 37, 38, 39, 40, 24, 25, 63,
             41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 26, 56};
     private static final int[] COSMETICS = {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
-            65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 81, 82, 83, 84, 85, 86, 87};
+            65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94};
     private static final int[] QOL = {80, 57, 58, 59, 4, 32, 54, 60, 61, 62, 64, 51};
     private static final String[] ABOUT = {
             "Frames per second", "Left and right clicks per second", "Shows the keys you press",
@@ -54,7 +54,10 @@ public class NovaMenu extends GuiScreen {
             "A spiral of stars", "Twin rockets with flames", "A cap that spins",
             "Off: the mouse wheel cannot change slots", "Golden energy flames", "Circling snowflakes and ice",
             "Dark swirling smoke", "Spinning rainbow ribbons", "Falling cherry petals", "Headband with fluttering tails",
-            "Cloth mask over your mouth"};
+            "Cloth mask over your mouth", "Metal arm with glowing joints", "Red energy around your hands",
+            "Orbiting planets above your head", "Space ripples where you hit (only you)",
+            "Lightning where you kill (only you)", "A soul rises where you kill (only you)",
+            "Confetti where you kill (only you)"};
     private static final String[][] FILTERS = {{"All", "HUD", "PvP", "Visual"}, {"Profile 1", "Profile 2", "Profile 3"},
             {"QoL", "Boost", "Client", "Tools"}};
     private static final int[] PVP = {4, 8, 32, 34, 35, 36, 37, 38, 40, 52, 53};
@@ -118,7 +121,8 @@ public class NovaMenu extends GuiScreen {
                 Items.enchanted_book, Items.diamond_sword, Items.gold_ingot, Items.rabbit_foot, Items.blaze_powder,
                 Items.prismarine_shard, Items.rabbit_hide, Items.iron_sword, Items.record_cat, Items.apple,
                 Items.glowstone_dust, Items.ender_eye, Items.fireworks, Items.iron_helmet, Items.lead, Items.glowstone_dust, Items.snowball, Items.coal, Items.dye, Items.cake,
-                Items.banner, Items.leather_helmet};
+                Items.banner, Items.leather_helmet, Items.iron_ingot, Items.blaze_powder, Items.nether_star,
+                Items.ender_pearl, Items.blaze_rod, Items.ghast_tear, Items.firework_charge};
         ItemStack[] out = new ItemStack[items.length];
         for (int i = 0; i < items.length; i++) out[i] = stack(items[i]);
         return out;
@@ -308,6 +312,8 @@ public class NovaMenu extends GuiScreen {
         List<Object[]> items = new ArrayList<Object[]>();
         items.add(new Object[]{Items.comparator, "Settings", (Runnable) () -> open(2)});
         items.add(new Object[]{Items.golden_helmet, "Cosmetics", (Runnable) () -> open(1)});
+        items.add(new Object[]{Items.emerald, "Wardrobe",
+                (Runnable) () -> mc.displayGuiScreen(new Wardrobe(this))});
         if (mc.theWorld != null) {
             items.add(new Object[]{Items.name_tag, "Friends",
                     (Runnable) () -> mc.displayGuiScreen(new NovaFriends(this))});
@@ -447,7 +453,9 @@ public class NovaMenu extends GuiScreen {
             Ui.round(x + 5, by, 16, 14, 3,
                     inside(mouseX, mouseY, x + 5, by, 16, 14) ? Ui.cardHover() : Ui.side());
             gear(x + 13, by + 7, Ui.side());
-            flat(mouseX, mouseY, x + 25, by, cardW - 30, 14, on ? "Enabled" : "Disabled", on ? 0xFF1F7A3A : Ui.side());
+            boolean locked = Shop.locked(tile.module);
+            flat(mouseX, mouseY, x + 25, by, cardW - 30, 14, locked ? "Locked" : on ? "Enabled" : "Disabled",
+                    locked ? 0xFF6A5210 : on ? 0xFF1F7A3A : Ui.side());
         } else {
             flat(mouseX, mouseY, x + 5, by, cardW - 10, 14, "Open", Ui.side());
         }
@@ -591,6 +599,8 @@ public class NovaMenu extends GuiScreen {
                 build();
             } else if (button == 1 || inside(mouseX, mouseY, x + 5, y + CARD_H - 19, 16, 14)) {
                 mc.displayGuiScreen(new StyleScreen(this, tile.module));
+            } else if (Shop.locked(tile.module)) {
+                mc.displayGuiScreen(new Wardrobe(this));
             } else {
                 tile.click.run();
             }

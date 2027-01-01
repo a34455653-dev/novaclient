@@ -31,7 +31,7 @@ public class Cosmetics {
             if (remote == null) return;
         }
         Look look = self ? Sync.ownLook() : remote.look;
-        wear(look, self ? (look.cape == Capes.STYLES.length - 1 ? Capes.customTexture() : null) : remote.capeImage,
+        wear(look, self ? (look.cape == Capes.CUSTOM ? Capes.customTexture() : null) : remote.capeImage,
                 self ? Capes.frames() : remote.capeFrames);
 
         final float partial = event.partialRenderTick;
@@ -40,6 +40,12 @@ public class Cosmetics {
         float pitch = lerp(player.prevRotationPitch, player.rotationPitch, partial);
         final float speed = Math.min(1F, (float) Math.hypot(player.posX - player.prevPosX, player.posZ - player.prevPosZ) * 4F);
         double sneak = player.isSneaking() ? -0.25 : 0;
+        float swung = player.limbSwing - player.limbSwingAmount * (1 - partial);
+        float amount = Math.min(1F, player.prevLimbSwingAmount
+                + (player.limbSwingAmount - player.prevLimbSwingAmount) * partial);
+        float punch = (float) Math.sin(player.getSwingProgress(partial) * Math.PI);
+        armRight = (float) Math.toDegrees(Math.cos(swung * 0.6662 + Math.PI) * amount - punch * 1.4);
+        armLeft = (float) Math.toDegrees(Math.cos(swung * 0.6662) * amount);
         GlStateManager.pushMatrix();
         GlStateManager.translate(event.x, event.y + sneak, event.z);
         draw(player, look.on, body, head, pitch, speed);
@@ -59,7 +65,8 @@ public class Cosmetics {
     /** Your own cosmetics around a model that stands at the current origin, for menus. */
     void preview(float body, float head, float pitch) {
         Look look = Sync.ownLook();
-        wear(look, look.cape == Capes.STYLES.length - 1 ? Capes.customTexture() : null, Capes.frames());
+        wear(look, look.cape == Capes.CUSTOM ? Capes.customTexture() : null, Capes.frames());
+        armRight = armLeft = 0F;
         draw(this, look.on, body, head, pitch, 0F);
     }
 
@@ -73,6 +80,8 @@ public class Cosmetics {
     private final java.util.Map<Object, Motion> motions = new java.util.WeakHashMap<Object, Motion>();
     private float flow;
     private float mult = 1F;
+    private float armRight;
+    private float armLeft;
 
     /** Animation time that runs faster while its owner moves. */
     private float moving() {
@@ -112,6 +121,8 @@ public class Cosmetics {
         if (on[72]) part(72, 0.75, -0.15, t -> tail(moving(), speed));
         if (on[73]) part(73, 1.1, -0.19, t -> katanas(t));
         if (on[78]) part(78, 1.05, -0.2, t -> jetpack(t));
+        if (on[88]) robotArm(time);
+        if (on[89]) fists(time);
         GlStateManager.popMatrix();
 
         // Parts that follow the head
@@ -129,6 +140,7 @@ public class Cosmetics {
         if (on[20]) part(20, 1.66, 0, t -> headphones(t));
         if (on[69]) part(69, 1.86, 0, t -> bunny(t));
         if (on[79]) part(79, 1.86, 0, t -> propeller(t));
+        if (on[90]) part(90, 2.25, 0, t -> orrery(t));
         if (on[86]) part(86, 1.75, 0, t -> bandana(moving(), speed));
         if (on[87]) part(87, 1.52, 0, t -> faceMask(t));
         GlStateManager.popMatrix();
@@ -315,6 +327,93 @@ public class Cosmetics {
         }
         int trim = NovaClient.accentColor() & 0xFFFFFF;
         gem(0, 1.50 + Math.sin(time * 2) * 0.004, s + 0.015, 0.035, 0.045, trim);
+    }
+
+    /** Moves to a shoulder and turns with that arm; -1 is the right arm. */
+    private void arm(int side) {
+        GlStateManager.translate(side * 0.35, 1.31, 0);
+        GlStateManager.rotate(side < 0 ? armRight : armLeft, 1F, 0F, 0F);
+    }
+
+    private void block(double x1, double y1, double z1, double x2, double y2, double z2, int color) {
+        double[][] faces = {
+                {x1, y1, z2, x2, y1, z2, x2, y2, z2, x1, y2, z2, 1.0},
+                {x2, y1, z1, x1, y1, z1, x1, y2, z1, x2, y2, z1, 0.7},
+                {x1, y1, z1, x1, y1, z2, x1, y2, z2, x1, y2, z1, 0.82},
+                {x2, y1, z2, x2, y1, z1, x2, y2, z1, x2, y2, z2, 0.82},
+                {x1, y2, z2, x2, y2, z2, x2, y2, z1, x1, y2, z1, 1.15},
+                {x1, y1, z1, x2, y1, z1, x2, y1, z2, x1, y1, z2, 0.55}};
+        for (double[] f : faces) {
+            WorldRenderer wr = begin(GL11.GL_QUADS);
+            for (int i = 0; i < 4; i++) point(wr, f[i * 3], f[i * 3 + 1], f[i * 3 + 2], shaded(color, f[12]), 255);
+            end();
+        }
+    }
+
+    /** Metal plating over the right arm with glowing joints. */
+    private void robotArm(float time) {
+        int glow = colors[88] == Style.DEFAULT ? 0x3FE8FF : Style.colorValue(colors[88]);
+        int pulse = shaded(glow, 0.75 + 0.25 * Math.sin(time * 5));
+        GlStateManager.pushMatrix();
+        arm(-1);
+        GlStateManager.enableCull();
+        GlStateManager.disableCull();
+        double s = 0.132;
+        block(-s - 0.02, -0.06, -s - 0.02, s + 0.02, 0.14, s + 0.02, 0x8A90A0);
+        block(-s, -0.26, -s, s, -0.06, s, 0x50566A);
+        block(-0.09, -0.34, -0.09, 0.09, -0.26, 0.09, pulse);
+        block(-s, -0.56, -s, s, -0.34, s, 0xB8BECC);
+        block(-s - 0.008, -0.47, -s - 0.008, s + 0.008, -0.44, s + 0.008, pulse);
+        block(-s, -0.64, -s, s, -0.56, s, 0x3A3F50);
+        for (int finger = -1; finger <= 1; finger++) {
+            block(finger * 0.08 - 0.028, -0.73, 0.05, finger * 0.08 + 0.028, -0.64, 0.11, 0x8A90A0);
+        }
+        GlStateManager.popMatrix();
+    }
+
+    /** Red energy burning around both hands, flaring while you punch. */
+    private void fists(float time) {
+        int color = colors[89] == Style.DEFAULT ? 0xFF1830 : Style.colorValue(colors[89]);
+        GlStateManager.tryBlendFuncSeparate(770, 1, 1, 0);
+        for (int side = -1; side <= 1; side += 2) {
+            GlStateManager.pushMatrix();
+            arm(side);
+            gem(0, -0.6, 0, 0.17, 0.19, shaded(color, 0.8));
+            for (int i = 0; i < 16; i++) {
+                double life = (time * 1.8 + i / 16.0 + side * 0.2 + 1) % 1.0;
+                double a = i * 2.39996 + time * 5;
+                double r = 0.17 * (1 - life * 0.5);
+                double size = 0.055 * (1 - life);
+                gem(Math.cos(a) * r, -0.66 + life * 0.5, Math.sin(a) * r, size, size * 2.4,
+                        life < 0.3 ? 0xFFB0A0 : color);
+            }
+            GlStateManager.popMatrix();
+        }
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+    }
+
+    /** Tilted rings with little planets around a star above the head. */
+    private void orrery(float time) {
+        double y = 2.28 + Math.sin(time * 1.5) * 0.03;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(0, y, 0);
+        gem(0, 0, 0, 0.07, 0.09, 0xFFF2B0);
+        for (int i = 0; i < 3; i++) {
+            double r = 0.2 + i * 0.13;
+            GlStateManager.pushMatrix();
+            GlStateManager.rotate(i * 55F + time * (9F + i * 5F), 0F, 1F, 0F);
+            GlStateManager.rotate(14F + i * 11F, 1F, 0F, 0F);
+            int color = rgb(0.55F + i * 0.13F, 0.55F, 1F);
+            ring(0, r - 0.008, r + 0.008, color, 210, 210);
+            double a = time * (2.4 - i * 0.55);
+            gem(Math.cos(a) * r, 0, Math.sin(a) * r, 0.035 + i * 0.008, 0.035 + i * 0.008, color);
+            for (int k = 1; k < 7; k++) {
+                gem(Math.cos(a - k * 0.14) * r, 0, Math.sin(a - k * 0.14) * r, 0.016 * (1 - k / 7.0),
+                        0.016 * (1 - k / 7.0), 0xFFFFFF);
+            }
+            GlStateManager.popMatrix();
+        }
+        GlStateManager.popMatrix();
     }
 
     /** A wing beat: a quick downstroke and a slower recovery. */
@@ -856,10 +955,32 @@ public class Cosmetics {
         point(wr, x + dx * length * 0.8 - px * 0.8, y + dy * length * 0.8 - py * 0.8, z, tipColor, 220);
         point(wr, x + dx * length * 0.3 - px, y + dy * length * 0.3 - py, z, rootColor, 235);
         end();
+        wr = begin(GL11.GL_TRIANGLE_FAN);
+        point(wr, x + dx * length * 0.5, y + dy * length * 0.5, z - 0.004, tipColor, 70);
+        point(wr, x + dx * length * 0.5 + px * 2, y + dy * length * 0.5 + py * 2, z - 0.004, tipColor, 0);
+        point(wr, x + dx * length * 1.12, y + dy * length * 1.12, z - 0.004, tipColor, 0);
+        point(wr, x + dx * length * 0.5 - px * 2, y + dy * length * 0.5 - py * 2, z - 0.004, tipColor, 0);
+        point(wr, x, y, z - 0.004, tipColor, 0);
+        point(wr, x + dx * length * 0.5 + px * 2, y + dy * length * 0.5 + py * 2, z - 0.004, tipColor, 0);
+        end();
+        // Edge and shaft lines, on both faces
+        for (int face = -1; face <= 1; face += 2) {
+            double lift = z + face * 0.0015;
+            wr = begin(GL11.GL_LINE_STRIP);
+            point(wr, x + dx * length * 0.3 + px, y + dy * length * 0.3 + py, lift, shaded(tipColor, 0.6), 220);
+            point(wr, x + dx * length * 0.8 + px * 0.8, y + dy * length * 0.8 + py * 0.8, lift, shaded(tipColor, 0.6), 220);
+            point(wr, x + dx * length, y + dy * length, lift, 0xFFFFFF, 220);
+            point(wr, x + dx * length * 0.8 - px * 0.8, y + dy * length * 0.8 - py * 0.8, lift, shaded(tipColor, 0.6), 220);
+            end();
+            wr = begin(GL11.GL_LINES);
+            point(wr, x, y, lift, 0xFFFFFF, 230);
+            point(wr, x + dx * length * 0.88, y + dy * length * 0.88, lift, 0xFFFFFF, 90);
+            end();
+        }
     }
 
     private void cape(float time, float speed) {
-        boolean image = capeStyle == Capes.STYLES.length - 1;
+        boolean image = capeStyle == Capes.CUSTOM;
         ResourceLocation texture = image ? capeImage : null;
         WorldRenderer wr;
         if (texture != null) {
@@ -873,26 +994,38 @@ public class Cosmetics {
         }
         int frames = capeFrames;
         int frame = (int) (time * 10) % frames;
-        for (int row = 0; row < 16; row++) {
-            for (int col = 0; col < 10; col++) {
+        for (int row = 0; row < 32; row++) {
+            for (int col = 0; col < 20; col++) {
                 for (int corner = 0; corner < 4; corner++) {
-                    int cx = col + (corner == 1 || corner == 2 ? 1 : 0);
-                    int cy = row + (corner >= 2 ? 1 : 0);
+                    double cx = (col + (corner == 1 || corner == 2 ? 1 : 0)) / 2.0;
+                    double cy = (row + (corner >= 2 ? 1 : 0)) / 2.0;
                     double f = cy / 16.0;
-                    double wave = Math.sin(moving() * 3 - f * 5 + cx * 0.15) * 0.06 * f;
+                    double phase = moving() * 3 - f * 5 + cx * 0.15;
+                    double wave = Math.sin(phase) * 0.06 * f + Math.sin(moving() * 2 + cx * 1.3) * 0.012 * f;
                     double x = 0.28 - cx * 0.056;
                     double y = 1.39 - f * 0.95 + f * f * speed * 0.3;
                     double z = -0.15 - f * (0.1 + speed * 0.55) + wave;
                     if (texture != null) {
                         wr.pos(x, y, z).tex(cx / 10.0, (frame + f) / frames).endVertex();
                     } else {
-                        point(wr, x, y, z, Capes.color(image ? 0 : capeStyle, cx, cy, time), 245);
+                        int color = Capes.color(image ? 0 : capeStyle, (float) Math.min(cx, 9.99),
+                                (float) Math.min(cy, 15.99), time);
+                        // Folds catch the light, and a stitched border frames the cloth
+                        double shade = 0.86 + 0.18 * Math.cos(phase + cx * 0.5);
+                        if (col == 0 || col == 19 || row == 31) shade *= 0.55;
+                        point(wr, x, y, z, shaded(color, shade), 250);
                     }
                 }
             }
         }
         end();
         if (texture != null) GlStateManager.disableTexture2D();
+    }
+
+    private static int shaded(int color, double light) {
+        int r = (int) Math.min(255, (color >> 16 & 255) * light);
+        int g = (int) Math.min(255, (color >> 8 & 255) * light);
+        return r << 16 | g << 8 | (int) Math.min(255, (color & 255) * light);
     }
 
     private void dragonWings(float time, float speed) {

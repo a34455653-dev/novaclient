@@ -29,6 +29,7 @@ public class SyncScreen extends GuiScreen {
         buttonList.add(new Ui.Button(2, x, 90, 98, 18, ""));
         buttonList.add(new Ui.Button(3, x + 102, 90, 98, 18, "Reload skin"));
         buttonList.add(new Ui.Button(4, x, 112, 200, 18, "Open folder (put skin.png here)"));
+        buttonList.add(new Ui.Button(5, x + 204, 45, 70, 18, "New code"));
         buttonList.add(new Ui.Button(0, x + 40, height - 26, 120, 20, "Done"));
         labels();
     }
@@ -44,6 +45,15 @@ public class SyncScreen extends GuiScreen {
         if (button.id == 2) NovaClient.saveOption("Slim skin", Sync.slim = !Sync.slim);
         if (button.id == 3) Sync.reloadFiles();
         if (button.id == 4) Sys.openURL(Capes.folder().toURI().toString());
+        if (button.id == 5) {
+            // A random code is much harder to guess than a word
+            String letters = "abcdefghjkmnpqrstuvwxyz23456789";
+            java.security.SecureRandom random = new java.security.SecureRandom();
+            StringBuilder made = new StringBuilder();
+            for (int i = 0; i < 10; i++) made.append(letters.charAt(random.nextInt(letters.length())));
+            codeField.setText(made.toString());
+            Sync.setCode(made.toString());
+        }
         if (button.id == 0) mc.displayGuiScreen(parent);
         labels();
     }

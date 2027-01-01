@@ -7,7 +7,7 @@ import java.io.IOException;
 
 /** Grid of live cape previews. */
 public class CapeScreen extends GuiScreen {
-    private static final int COLUMNS = 6;
+    private static final int COLUMNS = 8;
     private final GuiScreen parent;
 
     CapeScreen(GuiScreen parent) {
@@ -40,7 +40,7 @@ public class CapeScreen extends GuiScreen {
             if (i == NovaClient.cape) Ui.round(x - 1, y - 1, 50, 64, 7, NovaClient.accentColor());
             boolean over = NovaMenu.inside(mouseX, mouseY, x, y, 48, 62);
             Ui.round(x, y, 48, 62, 6, over ? Ui.cardHover() : Ui.card());
-            if (i < Capes.STYLES.length - 1) {
+            if (i != Capes.CUSTOM) {
                 for (int cx = 0; cx < 10; cx++) {
                     for (int cy = 0; cy < 16; cy++) {
                         int px = x + 14 + cx * 2;
@@ -52,7 +52,7 @@ public class CapeScreen extends GuiScreen {
             } else {
                 drawCenteredString(fontRendererObj, "PNG", x + 24, y + 18, 0xAAAAAA);
             }
-            drawCenteredString(fontRendererObj, fontRendererObj.trimStringToWidth(Capes.STYLES[i], 46),
+            drawCenteredString(fontRendererObj, fontRendererObj.trimStringToWidth(Shop.capeLocked(i) ? "Locked" : Capes.STYLES[i], 46),
                     x + 24, y + 46, 0xFFFFFF);
         }
         super.drawScreen(mouseX, mouseY, partialTicks);
@@ -63,6 +63,11 @@ public class CapeScreen extends GuiScreen {
         super.mouseClicked(x, y, button);
         for (int i = 0; i < Capes.STYLES.length; i++) {
             if (button == 0 && NovaMenu.inside(x, y, cardX(i), cardY(i), 48, 62)) {
+                // Locked capes are bought or won in the wardrobe first
+                if (Shop.capeLocked(i)) {
+                    mc.displayGuiScreen(new Wardrobe(this));
+                    return;
+                }
                 NovaClient.cape = i;
                 NovaClient.saveOption("Cape style", i);
                 Capes.reload();

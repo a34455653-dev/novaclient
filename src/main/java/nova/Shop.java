@@ -93,6 +93,11 @@ final class Shop {
         ITEMS.add(new Item(92, -1, 3, 0));
         ITEMS.add(new Item(90, -1, 4, 0));
         ITEMS.add(new Item(91, -1, 4, 0));
+        int[][] modules = {{99, 1}, {102, 1}, {100, 2}, {105, 2}, {108, 2}, {96, 2}, {101, 3}, {103, 3}, {107, 3},
+                {95, 3}, {97, 4}, {98, 4}, {104, 4}, {106, 4}};
+        for (int[] m : modules) ITEMS.add(new Item(m[0], -1, m[1], 0));
+        int[][] capes = {{17, 1}, {18, 1}, {16, 2}, {21, 2}, {19, 3}, {20, 3}, {22, 4}, {23, 4}};
+        for (int[] c : capes) ITEMS.add(new Item(-1, c[0], c[1], 0));
     }
 
     private static void sell(int module, int rarity, int price) {
@@ -152,7 +157,8 @@ final class Shop {
     }
 
     static boolean owns(Item item) {
-        return owned.contains(item.key());
+        // A price below zero marks things that are free for everyone
+        return item.price < 0 || owned.contains(item.key());
     }
 
     static boolean locked(int module) {

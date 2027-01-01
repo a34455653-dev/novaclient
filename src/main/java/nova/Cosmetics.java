@@ -62,9 +62,8 @@ public class Cosmetics {
         capeFrames = frames;
     }
 
-    /** Your own cosmetics around a model that stands at the current origin, for menus. */
-    void preview(float body, float head, float pitch) {
-        Look look = Sync.ownLook();
+    /** Cosmetics around a model that stands at the current origin, for menus. */
+    void preview(Look look, float body, float head, float pitch) {
         wear(look, look.cape == Capes.CUSTOM ? Capes.customTexture() : null, Capes.frames());
         armRight = armLeft = 0F;
         draw(this, look.on, body, head, pitch, 0F);
@@ -82,6 +81,8 @@ public class Cosmetics {
     private float mult = 1F;
     private float armRight;
     private float armLeft;
+    /** Fewer polygons, for the many small previews in the wardrobe. */
+    boolean coarse;
 
     /** Animation time that runs faster while its owner moves. */
     private float moving() {
@@ -121,6 +122,10 @@ public class Cosmetics {
         if (on[72]) part(72, 0.75, -0.15, t -> tail(moving(), speed));
         if (on[73]) part(73, 1.1, -0.19, t -> katanas(t));
         if (on[78]) part(78, 1.05, -0.2, t -> jetpack(t));
+        if (on[95]) part(95, 1.28, -0.2, t -> infernoWings(moving(), speed));
+        if (on[96]) part(96, 1.28, -0.2, t -> seraphWings(moving(), speed));
+        if (on[97]) part(97, 1.28, -0.2, t -> voidWings(moving(), speed));
+        if (on[98]) part(98, 1.25, -0.22, t -> bladeWings(moving(), speed));
         if (on[88]) robotArm(time);
         if (on[89]) fists(time);
         GlStateManager.popMatrix();
@@ -141,11 +146,13 @@ public class Cosmetics {
         if (on[69]) part(69, 1.86, 0, t -> bunny(t));
         if (on[79]) part(79, 1.86, 0, t -> propeller(t));
         if (on[90]) part(90, 2.25, 0, t -> orrery(t));
+        if (on[107]) part(107, 1.65, 0.3, t -> oniMask(t));
         if (on[86]) part(86, 1.75, 0, t -> bandana(moving(), speed));
         if (on[87]) part(87, 1.52, 0, t -> faceMask(t));
         GlStateManager.popMatrix();
 
         if (on[66]) part(66, 0, 0, t -> runes(t));
+        if (on[108]) part(108, 1.1, 0, t -> spiritFlames(t));
         if (on[67]) part(67, 1.2, 0, t -> swords(t));
         if (on[68]) part(68, 1.1, 0, t -> rings(t));
         if (on[16]) part(16, 1.1, 0, t -> crystals(t));
@@ -994,11 +1001,13 @@ public class Cosmetics {
         }
         int frames = capeFrames;
         int frame = (int) (time * 10) % frames;
-        for (int row = 0; row < 32; row++) {
-            for (int col = 0; col < 20; col++) {
+        final int across = coarse ? 20 : 30;
+        final int down = across * 8 / 5;
+        for (int row = 0; row < down; row++) {
+            for (int col = 0; col < across; col++) {
                 for (int corner = 0; corner < 4; corner++) {
-                    double cx = (col + (corner == 1 || corner == 2 ? 1 : 0)) / 2.0;
-                    double cy = (row + (corner >= 2 ? 1 : 0)) / 2.0;
+                    double cx = (col + (corner == 1 || corner == 2 ? 1 : 0)) * 10.0 / across;
+                    double cy = (row + (corner >= 2 ? 1 : 0)) * 16.0 / down;
                     double f = cy / 16.0;
                     double phase = moving() * 3 - f * 5 + cx * 0.15;
                     double wave = Math.sin(phase) * 0.06 * f + Math.sin(moving() * 2 + cx * 1.3) * 0.012 * f;
@@ -1012,7 +1021,7 @@ public class Cosmetics {
                                 (float) Math.min(cy, 15.99), time);
                         // Folds catch the light, and a stitched border frames the cloth
                         double shade = 0.86 + 0.18 * Math.cos(phase + cx * 0.5);
-                        if (col == 0 || col == 19 || row == 31) shade *= 0.55;
+                        if (col == 0 || col == across - 1 || row == down - 1) shade *= 0.55;
                         point(wr, x, y, z, shaded(color, shade), 250);
                     }
                 }
@@ -1026,6 +1035,189 @@ public class Cosmetics {
         int r = (int) Math.min(255, (color >> 16 & 255) * light);
         int g = (int) Math.min(255, (color >> 8 & 255) * light);
         return r << 16 | g << 8 | (int) Math.min(255, (color & 255) * light);
+    }
+
+    /** Moves to the root of one wing and beats it. */
+    private void wingRoot(int side, float time, float rate, float speed, float open) {
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(side * 0.07, 1.28, -0.2);
+        GlStateManager.rotate(side * (open + beat(time, rate) * (22F + speed * 14F)), 0F, 1F, 0F);
+        GlStateManager.rotate(side * beat(time - 0.15F, rate) * 9F, 0F, 0F, 1F);
+    }
+
+    private void infernoWings(float time, float speed) {
+        GlStateManager.tryBlendFuncSeparate(770, 1, 1, 0);
+        for (int side = -1; side <= 1; side += 2) {
+            wingRoot(side, time, 2.6F, speed, 26F);
+            for (int i = 0; i < 17; i++) {
+                double along = i / 16.0;
+                double rootX = side * along * 0.75;
+                double rootY = Math.sin(along * Math.PI * 0.75) * 0.4;
+                double angle = Math.toRadians(-95 + along * 140) + beat(time - (float) along * 0.3F, 2.6F) * 0.2 * along;
+                double length = 0.35 + Math.sin(along * Math.PI * 0.85) * 0.4 + along * 0.22;
+                // Each tongue of flame: three nested layers that flicker
+                for (int layer = 0; layer < 3; layer++) {
+                    double flick = 1 + 0.18 * Math.sin(this.time * (9 + layer * 3) + i * 1.9);
+                    double l = length * (1 - layer * 0.27) * flick;
+                    double bend = Math.sin(this.time * 7 + i + layer) * 0.14;
+                    double width = 0.09 - layer * 0.022;
+                    double dx = side * Math.cos(angle);
+                    double dy = Math.sin(angle);
+                    int color = layer == 0 ? 0xC81800 : layer == 1 ? 0xFF6A00 : 0xFFE27A;
+                    WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+                    point(wr, rootX, rootY, -0.002 * layer, color, 190);
+                    point(wr, rootX + dx * l * 0.35 - dy * width, rootY + dy * l * 0.35 + dx * width, 0, color, 150);
+                    point(wr, rootX + dx * l - dy * bend * side, rootY + dy * l + dx * bend * side, 0, color, 0);
+                    point(wr, rootX + dx * l * 0.35 + dy * width, rootY + dy * l * 0.35 - dx * width, 0, color, 150);
+                    end();
+                }
+            }
+            bone(0, 0, side * 0.4, 0.36, 0.035);
+            GlStateManager.popMatrix();
+        }
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        drift(time, 0xFF7A10);
+    }
+
+    private void seraphWings(float time, float speed) {
+        // Three pairs: raised, level and lowered
+        double[] tilt = {38, 0, -36};
+        double[] scale = {0.85, 1.05, 0.72};
+        for (int side = -1; side <= 1; side += 2) {
+            for (int pair = 0; pair < 3; pair++) {
+                float lag = time - pair * 0.22F;
+                wingRoot(side, lag, 2.2F, speed, 24F + pair * 5F);
+                GlStateManager.rotate((float) (side * tilt[pair]), 0F, 0F, 1F);
+                for (int layer = 0; layer < 2; layer++) {
+                    int count = 12 - layer * 4;
+                    double size = scale[pair] * (1 - layer * 0.35);
+                    for (int i = 0; i < count; i++) {
+                        double along = i / (double) (count - 1);
+                        double angle = Math.toRadians(-85 + along * 88) + beat(lag - (float) along * 0.35F, 2.2F) * 0.18 * along;
+                        feather(side, side * along * 0.72 * size, Math.sin(along * Math.PI * 0.8) * 0.2 * size,
+                                layer * 0.008 - pair * 0.003, angle, (0.24 + along * 0.4) * size, 0.08 * size,
+                                0xFFFFFF, layer == 0 ? 0xFFD76A : 0xFFF3CC);
+                    }
+                }
+                GlStateManager.popMatrix();
+            }
+        }
+        drift(time, 0xFFE9A0);
+    }
+
+    private void voidWings(float time, float speed) {
+        for (int side = -1; side <= 1; side += 2) {
+            wingRoot(side, time, 1.9F, speed, 30F);
+            for (int layer = 0; layer < 2; layer++) {
+                int count = 13 - layer * 4;
+                double size = 1.15 - layer * 0.38;
+                for (int i = 0; i < count; i++) {
+                    double along = i / (double) (count - 1);
+                    double ragged = 1 + 0.22 * Math.sin(i * 2.7);
+                    double angle = Math.toRadians(-102 + along * 118) + beat(time - (float) along * 0.4F, 1.9F) * 0.22 * along;
+                    feather(side, side * along * 0.82 * size, Math.sin(along * Math.PI * 0.85) * 0.44 * size,
+                            layer * 0.01, angle, (0.34 + along * 0.5) * size * ragged, 0.07 * size, 0x0B0612,
+                            along > 0.5 ? 0x8A2BE2 : 0x4B1380);
+                }
+            }
+            bone(0, 0, side * 0.5, 0.48, 0.04);
+            gem(side * 0.5, 0.5, 0, 0.04, 0.08, 0xC070FF);
+            GlStateManager.popMatrix();
+        }
+        drift(time, 0x9A4DFF);
+    }
+
+    private void bladeWings(float time, float speed) {
+        for (int side = -1; side <= 1; side += 2) {
+            wingRoot(side, time, 1.6F, speed, 14F);
+            for (int i = 0; i < 5; i++) {
+                double bob = Math.sin(this.time * 2.4 - i * 0.8) * 0.04;
+                double angle = Math.toRadians(52 - i * 27);
+                double dx = side * Math.cos(angle);
+                double dy = Math.sin(angle);
+                double near = 0.2 + bob;
+                double far = 0.95 - i * 0.07 + bob;
+                double w = 0.055;
+                int color = rgb(0.52F + i * 0.025F + (float) Math.sin(this.time) * 0.04F, 0.8F, 1F);
+                WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+                point(wr, dx * (near + far) / 2, dy * (near + far) / 2, 0.004, 0xFFFFFF, 245);
+                point(wr, dx * near, dy * near, 0, color, 220);
+                point(wr, dx * (near + 0.16) - dy * w, dy * (near + 0.16) + dx * w, 0, color, 200);
+                point(wr, dx * far, dy * far, 0, 0xFFFFFF, 240);
+                point(wr, dx * (near + 0.16) + dy * w, dy * (near + 0.16) - dx * w, 0, color, 200);
+                point(wr, dx * near, dy * near, 0, color, 220);
+                end();
+                wr = begin(GL11.GL_TRIANGLE_FAN);
+                point(wr, dx * (near + far) / 2, dy * (near + far) / 2, -0.004, color, 90);
+                for (int k = 0; k <= 16; k++) {
+                    double a = k * Math.PI / 8;
+                    double along = Math.cos(a) * (far - near) * 0.62;
+                    double out = Math.sin(a) * w * 2.4;
+                    point(wr, dx * ((near + far) / 2 + along) - dy * out, dy * ((near + far) / 2 + along) + dx * out,
+                            -0.004, color, 0);
+                }
+                end();
+                gem(dx * (near - 0.07), dy * (near - 0.07), 0, 0.025, 0.035, color);
+            }
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private void oniMask(float time) {
+        double z = 0.285;
+        double[][] outline = {{-0.19, 1.8}, {0, 1.84}, {0.19, 1.8}, {0.21, 1.62}, {0.12, 1.47}, {0, 1.43},
+                {-0.12, 1.47}, {-0.21, 1.62}, {-0.19, 1.8}};
+        WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+        point(wr, 0, 1.65, z + 0.03, 0xE8202C, 255);
+        for (double[] p : outline) point(wr, p[0], p[1], z, 0x7A0810, 255);
+        end();
+        int eyes = shaded(0xFFD020, 0.8 + 0.2 * Math.sin(time * 5));
+        for (int side = -1; side <= 1; side += 2) {
+            wr = begin(GL11.GL_TRIANGLES);
+            // Brow, eye, tusk and horn
+            point(wr, side * 0.03, 1.69, z + 0.04, 0x14060A, 255);
+            point(wr, side * 0.18, 1.76, z + 0.04, 0x14060A, 255);
+            point(wr, side * 0.17, 1.72, z + 0.04, 0x14060A, 255);
+            point(wr, side * 0.05, 1.675, z + 0.045, eyes, 255);
+            point(wr, side * 0.15, 1.715, z + 0.045, eyes, 255);
+            point(wr, side * 0.12, 1.66, z + 0.045, eyes, 255);
+            point(wr, side * 0.05, 1.54, z + 0.045, 0xFFFFFF, 255);
+            point(wr, side * 0.09, 1.54, z + 0.045, 0xFFFFFF, 255);
+            point(wr, side * 0.08, 1.61, z + 0.045, 0xFFF4D0, 255);
+            point(wr, side * 0.08, 1.79, z, 0xFFF4D0, 255);
+            point(wr, side * 0.17, 1.78, z, 0xE0C890, 255);
+            point(wr, side * 0.22, 2.0, z - 0.05, 0xFFFFFF, 255);
+            end();
+        }
+        flat3(-0.07, 1.525, 0.07, 1.545, z + 0.04, 0x14060A);
+    }
+
+    private void flat3(double x1, double y1, double x2, double y2, double z, int color) {
+        WorldRenderer wr = begin(GL11.GL_QUADS);
+        point(wr, x1, y1, z, color, 255);
+        point(wr, x2, y1, z, color, 255);
+        point(wr, x2, y2, z, color, 255);
+        point(wr, x1, y2, z, color, 255);
+        end();
+    }
+
+    private void spiritFlames(float time) {
+        GlStateManager.tryBlendFuncSeparate(770, 1, 1, 0);
+        for (int i = 0; i < 4; i++) {
+            double a = time * 1.5 + i * Math.PI / 2;
+            double x = Math.cos(a) * 0.75;
+            double z = Math.sin(a) * 0.75;
+            double y = 1.15 + Math.sin(time * 2 + i * 1.6) * 0.18;
+            gem(x, y, z, 0.07, 0.09, 0x9FE8FF);
+            // Trail licking upwards and behind
+            for (int k = 1; k < 9; k++) {
+                double back = a - k * 0.09;
+                double size = 0.065 * (1 - k / 9.0);
+                gem(Math.cos(back) * 0.75 + Math.sin(time * 12 + k) * 0.015, y + k * 0.028,
+                        Math.sin(back) * 0.75, size, size * 1.5, k < 4 ? 0x3FA8FF : 0x2040C0);
+            }
+        }
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
     }
 
     private void dragonWings(float time, float speed) {

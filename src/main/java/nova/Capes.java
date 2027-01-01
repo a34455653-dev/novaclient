@@ -13,7 +13,9 @@ import java.io.IOException;
 /** Built-in animated cape patterns, plus a custom image from the seclient folder. */
 final class Capes {
     static final String[] STYLES = {"Rainbow", "Galaxy", "Fire", "Matrix", "Ocean", "Lava", "SE Logo", "Aurora", "Storm", "Starfall", "Sunset", "Custom",
-            "Lo-fi Night", "Lavender Clouds", "Koi Pond", "Rainy Window"};
+            "Lo-fi Night", "Lavender Clouds", "Koi Pond", "Rainy Window",
+            "Blood Moon", "Dragon Scales", "Cherry Blossom", "Black Flame", "Neon Grid", "Crystal Ice", "Royal Gold",
+            "Nebula"};
     static final int CUSTOM = 11;
     private static ResourceLocation custom;
     private static int frames = 1;
@@ -27,6 +29,22 @@ final class Capes {
 
     static File folder() {
         return new File(NovaClient.gameDir, "seclient");
+    }
+
+    /** Mixes two colours; t from 0 (a) to 1 (b). */
+    private static int blend(int a, int b, float t) {
+        t = Math.max(0F, Math.min(1F, t));
+        int out = 0;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int from = a >> shift & 255;
+            out |= (int) (from + ((b >> shift & 255) - from) * t) << shift;
+        }
+        return out;
+    }
+
+    /** 1 inside a shape (negative distance), fading to 0 just outside, for smooth edges. */
+    private static float soft(float distance) {
+        return Math.max(0F, Math.min(1F, 0.5F - distance * 2F));
     }
 
     static void makeFolder() {
@@ -124,6 +142,89 @@ final class Capes {
                 if (rain < 0) rain += 1F;
                 if (rain > 0.86F) return 0xBFD8FF;
                 return hsb(0.62F, 0.45F, 0.22F + v * 0.18F + (noise > 0.9F ? 0.35F : 0F));
+            }
+            case 16: {
+                // A huge red moon behind a ragged black ridge
+                float d = (float) Math.hypot(x - 5, y - 5.5);
+                int sky = blend(0x12020A, 0x5A0614, v);
+                int moon = blend(0xFF4A30, 0xB00818, (float) Math.min(1, d / 3.4 + 0.15 * Math.sin(x * 2.3) * Math.sin(y * 1.7)));
+                int out = blend(moon, blend(0x8A1020, sky, Math.min(1F, (d - 3.4F) / 2F)), soft(d - 3.4F));
+                float ridge = 11.5F + (float) (Math.sin(x * 1.1) + Math.sin(x * 2.7) * 0.5);
+                return blend(out, 0x07030A, soft(ridge - y));
+            }
+            case 17: {
+                float row = y * 0.9F;
+                float shift = ((int) row % 2) * 0.5F;
+                float sx = (x * 0.8F + shift) % 1F - 0.5F;
+                float sy = row % 1F;
+                float edge = (float) Math.hypot(sx * 1.25, sy - 0.25);
+                float sheen = (float) Math.max(0, Math.sin((x + y) * 0.45 - time * 2));
+                int scale = blend(0x0B5A46, 0x35E0A0, Math.max(0F, 1F - edge * 1.4F));
+                return blend(blend(scale, 0xE8FFF4, sheen * sheen * sheen * 0.7F), 0x03201A, soft(0.68F - edge));
+            }
+            case 18: {
+                int out = blend(0x1A1038, 0x6A3068, v);
+                // A branch from the top corner
+                float branch = Math.abs(y - (2 + x * 0.55F + (float) Math.sin(x) * 0.5F));
+                if (branch < 0.35F && x < 8) out = 0x2A1410;
+                for (int i = 0; i < 12; i++) {
+                    float px = (i * 3.7F + (float) Math.sin(time + i) * 0.8F + 10F) % 10F;
+                    float py = (i * 2.3F + time * (1.2F + (i % 3) * 0.4F)) % 16F;
+                    if (i < 5) {
+                        px = i * 1.6F + 0.4F;
+                        py = 1.6F + px * 0.55F + (float) Math.sin(px) * 0.5F;
+                    }
+                    float d = (float) Math.hypot(x - px, (y - py) * 1.2);
+                    out = blend(out, i % 3 == 0 ? 0xFFE0EE : 0xFF8CC0, soft(d - (i < 5 ? 0.8F : 0.45F)));
+                }
+                return out;
+            }
+            case 19: {
+                float n = (float) (Math.sin(x * 1.4 + Math.sin(y * 0.7 + time * 2) * 1.6)
+                        + Math.sin(y * 1.1 + time * 3.5 + x * 0.6));
+                float heat = Math.max(0F, Math.min(1F, v * 1.5F - 0.35F + n * 0.28F));
+                if (heat < 0.5F) return blend(0x08060C, 0x2A0A48, heat * 2);
+                return heat < 0.8F ? blend(0x2A0A48, 0x8A18C8, (heat - 0.5F) / 0.3F)
+                        : blend(0x8A18C8, 0xF0B0FF, (heat - 0.8F) / 0.2F);
+            }
+            case 20: {
+                int sky = blend(0x0A0524, 0x3A0A50, v * 1.6F);
+                float sun = (float) Math.hypot(x - 5, y - 6);
+                if (sun < 3 && !(y > 6 && (y * 2) % 2 < 0.7F)) return blend(0xFFE060, 0xFF2A8A, (y - 3) / 6F);
+                if (y < 9) return sky;
+                float depth = (y - 8.5F) / 7.5F;
+                float lane = Math.abs(((x - 5) / (0.6F + depth * 2.4F)) % 1F);
+                float rung = (1F / (depth + 0.12F) + time * 2.5F) % 1F;
+                boolean line = lane < 0.12F || lane > 0.88F || rung < 0.18F;
+                return line ? 0x2AF0FF : 0x12042A;
+            }
+            case 21: {
+                float a = (x * 0.9F + y * 0.35F) % 2F;
+                float b = (x * -0.5F + y * 0.75F + 20F) % 2.4F;
+                float facet = (float) Math.sin(Math.floor(x * 0.9F + y * 0.35F) * 7 + Math.floor(-x * 0.5F + y * 0.75F + 20) * 13);
+                int out = blend(0x2A6AC0, 0xBFEFFF, 0.5F + 0.5F * facet);
+                if (a < 0.12F || b < 0.12F) out = 0xEAFBFF;
+                float glint = (float) Math.max(0, Math.sin((x - y * 0.4) * 0.8 - time * 2.2));
+                return blend(out, 0xFFFFFF, (float) Math.pow(glint, 8));
+            }
+            case 22: {
+                int out = blend(0x2A0612, 0x5A0A1E, v);
+                float cx = Math.abs(x - 5);
+                float diamond = cx * 1.15F + Math.abs(y - 7);
+                boolean gold = Math.abs(diamond - 4) < 0.35F || diamond < 1.4F
+                        || (Math.abs(diamond - 2.6F) < 0.18F) || cx > 4.2F || y < 0.8F || y > 14.6F;
+                if (!gold) return out;
+                float shine = (float) Math.max(0, Math.sin((x + y) * 0.5 - time * 2.5));
+                return blend(0xC8901C, 0xFFF6C0, shine * shine * shine);
+            }
+            case 23: {
+                float swirl = (float) (Math.sin(x * 0.55 + time * 0.4 + Math.sin(y * 0.4)) + Math.sin(y * 0.35 - time * 0.3 + x * 0.25));
+                int out = blend(0x070418, 0x5A1A8A, Math.max(0F, swirl * 0.6F));
+                out = blend(out, 0x1A8ACF, Math.max(0F, -swirl * 0.5F + (float) Math.sin(x * 0.8 - y * 0.3) * 0.25F));
+                float star = (float) (Math.sin(Math.floor(x * 2) * 91.7 + Math.floor(y * 2) * 47.3) * 43758.5453);
+                star -= Math.floor(star);
+                if (star > 0.95F) out = blend(out, 0xFFFFFF, 0.5F + 0.5F * (float) Math.sin(time * 3 + star * 400));
+                return out;
             }
             case 6:
                 if (LOGO[Math.min(15, (int) y)].charAt(Math.min(9, (int) x)) == '#') return 0xFFFFFF;

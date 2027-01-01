@@ -104,11 +104,12 @@ final class Ui {
             if (!visible) return;
             hovered = NovaMenu.inside(mouseX, mouseY, xPosition, yPosition, width, height);
             glow += ((hovered ? 1F : 0F) - glow) * 0.25F;
-            round(xPosition, yPosition, width, height, 5, cardHover());
+            round(xPosition, yPosition, width, height, 6, cardHover());
             int accent = NovaClient.accentColor() & 0xFFFFFF;
-            round(xPosition, yPosition, width, height, 5, ((int) (glow * 220) << 24) | accent);
-            drawCenteredString(mc.fontRendererObj, mc.fontRendererObj.trimStringToWidth(displayString, width - 6),
-                    xPosition + width / 2, yPosition + (height - 8) / 2, 0xFFFFFF);
+            round(xPosition, yPosition, width, height, 6, ((int) (glow * 245) << 24) | accent);
+            float size = Math.min(9.5F, height * 0.52F);
+            Type.REGULAR.centered(Type.REGULAR.trim(displayString, size, width - 6), xPosition + width / 2F,
+                    yPosition + (height - size * 0.7F) / 2F, size, 0xFFFFFFFF);
         }
     }
 }

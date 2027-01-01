@@ -60,7 +60,7 @@ public class PauseScreen extends GuiScreen {
         drawGradientRect(0, 0, width, height, 0xA0000000, 0xD0100408);
         Ui.round(width / 2 - 112, top - 30, 224, Math.min(height - top + 26, 178), 9, Ui.bg());
         Ui.round(width / 2 - 20, top - 9, 40, 2, 1, NovaClient.accentColor());
-        drawCenteredString(fontRendererObj, "SEclient", width / 2, top - 21, 0xFFFFFF);
+        Type.BOLD.centered("SEclient", width / 2F, top - 22, 12F, 0xFFFFFFFF);
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 }

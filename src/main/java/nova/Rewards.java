@@ -33,6 +33,16 @@ public class Rewards {
     static final int LIGHTNING = 92;
     static final int SOUL = 93;
     static final int CONFETTI = 94;
+    /** Effects for hitting, and for killing; one of each can be on. */
+    static final int[] HITS = {RIPPLE, 99, 100, 101, 102};
+    static final int[] KILLS_FX = {LIGHTNING, SOUL, CONFETTI, 103, 104, 105, 106};
+
+    static boolean contains(int[] group, int module) {
+        for (int i : group) {
+            if (i == module) return true;
+        }
+        return false;
+    }
 
     final KeyBinding chatKey = new KeyBinding("SEclient friend chat", Keyboard.KEY_Y, "SEclient");
     private final Minecraft mc = Minecraft.getMinecraft();
@@ -69,8 +79,10 @@ public class Rewards {
         Entity target = event.target;
         if (!(target instanceof EntityLivingBase)) return;
         targets.put(target, Minecraft.getSystemTime());
-        if (NovaClient.enabled[RIPPLE]) {
-            effects.add(new Effect(RIPPLE, target.posX, target.posY + target.height * 0.65, target.posZ));
+        for (int kind : HITS) {
+            if (NovaClient.enabled[kind]) {
+                effects.add(new Effect(kind, target.posX, target.posY + target.height * 0.65, target.posZ));
+            }
         }
     }
 
@@ -90,7 +102,7 @@ public class Rewards {
             Map.Entry<Entity, Long> entry = it.next();
             EntityLivingBase target = (EntityLivingBase) entry.getKey();
             if (target.getHealth() <= 0 || target.deathTime > 0) {
-                for (int kind = LIGHTNING; kind <= CONFETTI; kind++) {
+                for (int kind : KILLS_FX) {
                     if (NovaClient.enabled[kind]) effects.add(new Effect(kind, target.posX, target.posY, target.posZ));
                 }
                 it.remove();
@@ -153,7 +165,7 @@ public class Rewards {
         long now = Minecraft.getSystemTime();
         for (Iterator<Effect> it = effects.iterator(); it.hasNext(); ) {
             Effect e = it.next();
-            float life = (now - e.born) / (e.kind == RIPPLE ? 450F : 1400F);
+            float life = (now - e.born) / (contains(HITS, e.kind) ? 450F : e.kind >= 103 ? 1800F : 1400F);
             if (life >= 1F) {
                 it.remove();
                 continue;
@@ -163,7 +175,15 @@ public class Rewards {
             if (e.kind == RIPPLE) ripple(life, Style.rgb(RIPPLE, 0x8FD8FF));
             else if (e.kind == LIGHTNING) lightning(life, Style.rgb(LIGHTNING, 0x9FD0FF), e.born);
             else if (e.kind == SOUL) soul(life, Style.rgb(SOUL, 0x7FFFE0));
-            else confetti(life);
+            else if (e.kind == CONFETTI) confetti(life);
+            else if (e.kind == 99) slashStrike(life, Style.rgb(99, 0x7FD4FF), e.born);
+            else if (e.kind == 100) impact(life, Style.rgb(100, 0xFFC830), e.born);
+            else if (e.kind == 101) thunderJab(life, Style.rgb(101, 0x6AB0FF), e.born);
+            else if (e.kind == 102) petalCut(life, Style.rgb(102, 0xFF80B8), e.born);
+            else if (e.kind == 103) bladeStorm(life, Style.rgb(103, 0xFF3048), e.born);
+            else if (e.kind == 104) energyBurst(life, Style.rgb(104, 0x40C8FF));
+            else if (e.kind == 105) sakura(life, Style.rgb(105, 0xFF8CC0));
+            else vortex(life, Style.rgb(106, 0x9A30E0));
             GlStateManager.popMatrix();
         }
         GL11.glLineWidth(1F);
@@ -185,6 +205,236 @@ public class Rewards {
         WorldRenderer wr = Tessellator.getInstance().getWorldRenderer();
         wr.begin(mode, DefaultVertexFormats.POSITION_COLOR);
         return wr;
+    }
+
+    private void faceCamera() {
+        GlStateManager.rotate(-mc.getRenderManager().playerViewY, 0F, 1F, 0F);
+        GlStateManager.rotate(mc.getRenderManager().playerViewX, 1F, 0F, 0F);
+    }
+
+    /** A thin tapered cut through (x, y), drawn from one end as life goes from 0 to 1. */
+    private void cut(double x, double y, double angle, double length, double width, float life, int color) {
+        double head = Math.min(1, life * 2.2);
+        double tail = Math.max(0, life * 1.6 - 0.6);
+        if (head <= tail) return;
+        double dx = Math.cos(angle);
+        double dy = Math.sin(angle);
+        for (int pass = 0; pass < 2; pass++) {
+            double w = pass == 0 ? width * 3 : width;
+            int tint = pass == 0 ? color : 0xFFFFFF;
+            float alpha = (pass == 0 ? 0.6F : 1F) * (1F - life * life);
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= 16; i++) {
+                double f = tail + (head - tail) * i / 16.0;
+                double along = (f - 0.5) * length;
+                // Bowed like a blade's path
+                double bow = Math.sin(f * Math.PI) * length * 0.12;
+                double half = Math.sin(f * Math.PI) * w;
+                double cx = x + dx * along - dy * bow;
+                double cy = y + dy * along + dx * bow;
+                point(wr, cx - dy * half, cy + dx * half, 0, tint, alpha);
+                point(wr, cx + dy * half, cy - dx * half, 0, tint, alpha);
+            }
+            Tessellator.getInstance().draw();
+        }
+    }
+
+    /** Spikes shooting outwards from the middle. */
+    private void spikes(int count, double inner, double outer, double width, int color, float alpha, long seed) {
+        java.util.Random random = new java.util.Random(seed);
+        WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+        for (int i = 0; i < count; i++) {
+            double a = (i + random.nextDouble() * 0.7) * Math.PI * 2 / count;
+            double far = outer * (0.6 + random.nextDouble() * 0.4);
+            point(wr, Math.cos(a - width) * inner, Math.sin(a - width) * inner, 0, color, alpha);
+            point(wr, Math.cos(a + width) * inner, Math.sin(a + width) * inner, 0, color, alpha);
+            point(wr, Math.cos(a) * far, Math.sin(a) * far, 0, color, 0);
+        }
+        Tessellator.getInstance().draw();
+    }
+
+    /** A soft round glow. */
+    private void glow(double radius, int color, float alpha) {
+        WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+        point(wr, 0, 0, 0, color, alpha);
+        for (int i = 0; i <= 24; i++) {
+            double a = i * Math.PI / 12;
+            point(wr, Math.cos(a) * radius, Math.sin(a) * radius, 0, color, 0);
+        }
+        Tessellator.getInstance().draw();
+    }
+
+    private void slashStrike(float life, int color, long seed) {
+        faceCamera();
+        double turn = (seed % 7) * 0.2;
+        cut(0, 0, 0.75 + turn, 1.9, 0.045, life, color);
+        cut(0, 0, 2.35 + turn, 1.9, 0.045, Math.max(0F, life - 0.18F), color);
+        glow(0.5, color, (1 - life) * 0.5F);
+    }
+
+    private void impact(float life, int color, long seed) {
+        faceCamera();
+        float out = 1F - (1F - life) * (1F - life);
+        glow(0.3 + out * 0.5, 0xFFFFFF, (1 - life) * 0.8F);
+        spikes(11, 0.05, 0.4 + out * 0.7, 0.35, color, 1 - life, seed);
+        spikes(30, 0.35 + out * 0.6, 0.9 + out * 1.1, 0.025, 0xFFFFFF, 1 - life, seed + 1);
+    }
+
+    private void thunderJab(float life, int color, long seed) {
+        faceCamera();
+        glow(0.55, color, (1 - life) * 0.7F);
+        java.util.Random random = new java.util.Random(seed + (long) (life * 6));
+        for (int bolt = 0; bolt < 7; bolt++) {
+            double a = bolt * Math.PI * 2 / 7 + random.nextDouble() * 0.5;
+            WorldRenderer wr = begin(GL11.GL_LINE_STRIP);
+            for (int i = 0; i <= 6; i++) {
+                double r = i * (0.18 + life * 0.08);
+                double off = i == 0 ? 0 : (random.nextDouble() - 0.5) * 0.28;
+                point(wr, Math.cos(a) * r - Math.sin(a) * off, Math.sin(a) * r + Math.cos(a) * off, 0,
+                        i < 2 ? 0xFFFFFF : color, (1 - life) * (1 - i / 9F));
+            }
+            Tessellator.getInstance().draw();
+        }
+    }
+
+    /** One petal as a small diamond that tumbles. */
+    private void petal(double x, double y, double z, double size, double spin, int color, float alpha) {
+        double c = Math.cos(spin) * size;
+        double s = Math.sin(spin) * size;
+        WorldRenderer wr = begin(GL11.GL_QUADS);
+        point(wr, x + c, y + s, z, 0xFFF0F6, alpha);
+        point(wr, x - s * 0.55, y + c * 0.55, z + s * 0.3, color, alpha);
+        point(wr, x - c, y - s, z, color, alpha);
+        point(wr, x + s * 0.55, y - c * 0.55, z - s * 0.3, color, alpha);
+        Tessellator.getInstance().draw();
+    }
+
+    private void petalCut(float life, int color, long seed) {
+        faceCamera();
+        cut(0, 0, 0.5 + (seed % 5) * 0.5, 1.8, 0.035, life, color);
+        for (int i = 0; i < 22; i++) {
+            double a = i * 2.39996;
+            double r = (0.2 + (i % 5) * 0.16) * Math.sqrt(life) * 1.4;
+            petal(Math.cos(a) * r, Math.sin(a) * r - life * life * 0.4, 0, 0.07, life * 9 + i, color, 1 - life);
+        }
+    }
+
+    private void bladeStorm(float life, int color, long seed) {
+        faceCamera();
+        java.util.Random random = new java.util.Random(seed);
+        for (int i = 0; i < 12; i++) {
+            float start = i * 0.055F;
+            double x = (random.nextDouble() - 0.5) * 0.9;
+            double y = (random.nextDouble() - 0.5) * 1.6 + 0.9;
+            double a = random.nextDouble() * Math.PI;
+            if (life > start) cut(x, y, a, 2.2, 0.04, Math.min(1F, (life - start) * 3F), color);
+        }
+        // The final cross
+        if (life > 0.68F) {
+            float t = (life - 0.68F) / 0.32F;
+            GlStateManager.translate(0, 0.9, 0);
+            cut(0, 0, 0.8, 4, 0.09, t, color);
+            cut(0, 0, 2.34, 4, 0.09, t, color);
+        }
+    }
+
+    private void sphere(double radius, int color, float alpha) {
+        for (int ring = 0; ring < 8; ring++) {
+            double a1 = -Math.PI / 2 + ring * Math.PI / 8;
+            double a2 = a1 + Math.PI / 8;
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= 20; i++) {
+                double b = i * Math.PI / 10;
+                point(wr, Math.cos(a1) * Math.cos(b) * radius, Math.sin(a1) * radius,
+                        Math.cos(a1) * Math.sin(b) * radius, color, alpha);
+                point(wr, Math.cos(a2) * Math.cos(b) * radius, Math.sin(a2) * radius,
+                        Math.cos(a2) * Math.sin(b) * radius, color, alpha);
+            }
+            Tessellator.getInstance().draw();
+        }
+    }
+
+    private void flatRing(double y, double radius, double width, int color, float alpha) {
+        WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+        for (int i = 0; i <= 40; i++) {
+            double a = i * Math.PI / 20;
+            point(wr, Math.cos(a) * radius, y, Math.sin(a) * radius, color, alpha);
+            point(wr, Math.cos(a) * Math.max(0, radius - width), y, Math.sin(a) * Math.max(0, radius - width), color, 0);
+        }
+        Tessellator.getInstance().draw();
+    }
+
+    private void energyBurst(float life, int color) {
+        GlStateManager.translate(0, 1, 0);
+        if (life < 0.4F) {
+            // Gathering: sparks rush in to a growing ball
+            float t = life / 0.4F;
+            sphere(0.1 + t * 0.25, color, 0.5F);
+            sphere(0.06 + t * 0.14, 0xFFFFFF, 0.8F);
+            WorldRenderer wr = begin(GL11.GL_LINES);
+            for (int i = 0; i < 40; i++) {
+                double y = 1 - (i + 0.5) / 20.0;
+                double a = i * 2.39996;
+                double side = Math.sqrt(1 - y * y);
+                double r = 2.2 * (1 - t) + 0.2;
+                point(wr, Math.cos(a) * side * r, y * r, Math.sin(a) * side * r, color, t);
+                point(wr, Math.cos(a) * side * (r + 0.4), y * (r + 0.4), Math.sin(a) * side * (r + 0.4), color, 0);
+            }
+            Tessellator.getInstance().draw();
+        } else {
+            float t = (life - 0.4F) / 0.6F;
+            float out = 1F - (1F - t) * (1F - t);
+            sphere(0.35 + out * 2.2, color, (1 - t) * 0.22F);
+            sphere(0.2 + out * 1.1, 0xFFFFFF, (1 - t) * (1 - t) * 0.5F);
+            flatRing(-0.9, out * 3.5, 0.7, color, 1 - t);
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= 20; i++) {
+                double a = i * Math.PI / 10;
+                double r = 0.5 * (1 - t);
+                point(wr, Math.cos(a) * r, -1, Math.sin(a) * r, color, 1 - t);
+                point(wr, Math.cos(a) * r, 7, Math.sin(a) * r, color, 0);
+            }
+            Tessellator.getInstance().draw();
+        }
+    }
+
+    private void sakura(float life, int color) {
+        flatRing(0.05, 0.3 + life * 1.4, 0.5, color, 1 - life);
+        for (int i = 0; i < 110; i++) {
+            double f = (i % 55) / 55.0;
+            double a = i * 2.39996 + life * 7;
+            double r = 0.3 + f * 0.5 + life * life * (i % 4) * 0.5;
+            double y = (f * 2.6 + life * 2.2) * Math.min(1, life * 2) - (i % 7) * life * 0.15;
+            float alpha = life < 0.6F ? 1F : (1 - life) / 0.4F;
+            petal(Math.cos(a) * r, y, Math.sin(a) * r, 0.07, life * 11 + i, color, alpha);
+        }
+    }
+
+    private void vortex(float life, int color) {
+        float alpha = life < 0.75F ? 1F : (1 - life) * 4F;
+        double size = Math.sin(Math.min(1F, life * 1.15F) * Math.PI) * 1.5;
+        GlStateManager.translate(0, 1, 0);
+        GlStateManager.pushMatrix();
+        faceCamera();
+        // A dark heart, drawn normally so that it really is dark
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        glow(size * 0.9, 0x000000, alpha);
+        glow(size * 0.5, 0x000000, alpha);
+        GlStateManager.tryBlendFuncSeparate(770, 1, 1, 0);
+        for (int arm = 0; arm < 5; arm++) {
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= 24; i++) {
+                double f = i / 24.0;
+                double a = arm * Math.PI * 2 / 5 + f * 3.5 + life * 14;
+                double r = size * (0.15 + f * 1.1);
+                double w = 0.09 * (1 - f);
+                point(wr, Math.cos(a) * (r - w), Math.sin(a) * (r - w), 0, color, alpha * (float) (1 - f));
+                point(wr, Math.cos(a) * (r + w), Math.sin(a) * (r + w), 0, color, alpha * (float) (1 - f));
+            }
+            Tessellator.getInstance().draw();
+        }
+        GlStateManager.popMatrix();
+        flatRing(-0.95, size * 1.6, 0.4, color, alpha);
     }
 
     /** Hexagons of bent space spreading from the point of impact, facing the camera. */

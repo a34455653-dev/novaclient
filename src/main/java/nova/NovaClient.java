@@ -54,7 +54,10 @@ public class NovaClient {
             "Heart Trail", "Lightning Aura", "Galaxy Orbit", "Jetpack", "Propeller Cap",
             "Hotbar Scroll", "Power Aura", "Frost Aura", "Shadow Aura", "Rainbow Aura", "Sakura Aura",
             "Bandana", "Face Mask", "Robotic Arm", "Crimson Fists", "Astral Orrery", "Ripple Hit",
-            "Lightning Kill", "Soul Kill", "Confetti Kill"};
+            "Lightning Kill", "Soul Kill", "Confetti Kill",
+            "Inferno Wings", "Seraph Wings", "Void Wings", "Blade Wings", "Slash Strike", "Impact Frames",
+            "Thunder Jab", "Petal Cut", "Blade Storm", "Energy Burst", "Sakura Farewell", "Dark Vortex", "Oni Mask",
+            "Spirit Flames"};
     static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
     static File gameDir;
@@ -65,8 +68,10 @@ public class NovaClient {
     static int blur;
     static int accent;
     static int cape;
-    static final float[] MENU_SCALES = {0.75F, 0.9F, 1F, 1.15F, 1.3F};
-    static int menuSize = 2;
+    /** Mod menu size, 50 to 200 percent. */
+    static int menuPercent = 100;
+    /** Size of the start screen buttons, 70 to 160 percent. */
+    static int buttonPercent = 100;
     static boolean customMenus = true;
     static final java.util.List<String> favourites = new ArrayList<String>();
     static final String[] ZOOM_NAMES = {"2x", "3x", "5x"};
@@ -131,7 +136,8 @@ public class NovaClient {
         profile = number("Profile", 0, 3);
         Style.load();
         titleStyle = number("Start screen", 0, Themes.NAMES.length);
-        menuSize = number("Menu size", 2, MENU_SCALES.length);
+        menuPercent = Math.max(50, number("Menu percent", 100, 201));
+        buttonPercent = Math.max(70, number("Button percent", 100, 161));
         zoomLevel = number("Zoom level", 1, ZOOM_NAMES.length);
         Ping.style = number("Ping style", 0, Ping.STYLES.length);
         MinecraftForge.EVENT_BUS.register(new Qol());
@@ -262,9 +268,10 @@ public class NovaClient {
     static void toggle(int i) {
         // Locked cosmetics have to be bought or won first
         if (!enabled[i] && Shop.locked(i)) return;
-        // Only one kill effect at a time
-        if (!enabled[i] && i >= Rewards.LIGHTNING && i <= Rewards.CONFETTI) {
-            for (int other = Rewards.LIGHTNING; other <= Rewards.CONFETTI; other++) {
+        // Only one hit effect and one kill effect at a time
+        for (int[] group : new int[][]{Rewards.HITS, Rewards.KILLS_FX}) {
+            if (enabled[i] || !Rewards.contains(group, i)) continue;
+            for (int other : group) {
                 if (other != i && enabled[other]) toggle(other);
             }
         }

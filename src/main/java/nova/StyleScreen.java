@@ -138,7 +138,8 @@ public class StyleScreen extends GuiScreen {
     }
 
     private boolean hasColor() {
-        return hasSize() || module == 36 || module == 37 || (module >= Rewards.RIPPLE && module < Rewards.CONFETTI);
+        return hasSize() || module == 36 || module == 37 || (module != Rewards.CONFETTI
+                && (Rewards.contains(Rewards.HITS, module) || Rewards.contains(Rewards.KILLS_FX, module)));
     }
 
     private int rightX() {

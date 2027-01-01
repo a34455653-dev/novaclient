@@ -6,11 +6,6 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenResourcePacks;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.RenderHelper;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import org.lwjgl.Sys;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
@@ -27,7 +22,8 @@ public class NovaMenu extends GuiScreen {
     private static final int[] MODS = {0, 1, 2, 3, 5, 6, 7, 8, 33, 34, 35, 36, 37, 38, 39, 40, 24, 25, 63,
             41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 26, 56};
     private static final int[] COSMETICS = {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
-            65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94};
+            65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94,
+            95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108};
     private static final int[] QOL = {80, 57, 58, 59, 4, 32, 54, 60, 61, 62, 64, 51};
     private static final String[] ABOUT = {
             "Frames per second", "Left and right clicks per second", "Shows the keys you press",
@@ -57,12 +53,17 @@ public class NovaMenu extends GuiScreen {
             "Cloth mask over your mouth", "Metal arm with glowing joints", "Red energy around your hands",
             "Orbiting planets above your head", "Space ripples where you hit (only you)",
             "Lightning where you kill (only you)", "A soul rises where you kill (only you)",
-            "Confetti where you kill (only you)"};
+            "Confetti where you kill (only you)", "Wings made of living fire",
+            "Six white and gold wings", "Dark wings with violet edges", "Floating energy blades as wings",
+            "Crossing sword slashes on hit (only you)", "Speed lines and a flash on hit (only you)",
+            "Lightning bursting from your hit (only you)", "A slash that scatters petals (only you)",
+            "A storm of slashes on a kill (only you)", "Energy gathers, then explodes (only you)",
+            "A column of petals on a kill (only you)", "A dark spiral swallows them (only you)",
+            "Red demon mask with horns", "Blue spirit fire circling you"};
     private static final String[][] FILTERS = {{"All", "HUD", "PvP", "Visual"}, {"Profile 1", "Profile 2", "Profile 3"},
             {"QoL", "Boost", "Client", "Tools"}};
     private static final int[] PVP = {4, 8, 32, 34, 35, 36, 37, 38, 40, 52, 53};
     private static final int CARD_H = 64;
-    private static ItemStack[] icons;
     private static int tab;
     private static int filter;
     private static boolean favouritesOnly;
@@ -72,11 +73,11 @@ public class NovaMenu extends GuiScreen {
         final BooleanSupplier state;
         final Runnable click;
         final String about;
-        final ItemStack icon;
+        final char icon;
         final int module;
         float hover;
 
-        Tile(Supplier<String> label, BooleanSupplier state, Runnable click, String about, ItemStack icon, int module) {
+        Tile(Supplier<String> label, BooleanSupplier state, Runnable click, String about, char icon, int module) {
             this.label = label;
             this.state = state;
             this.click = click;
@@ -99,35 +100,6 @@ public class NovaMenu extends GuiScreen {
         this.parent = parent;
     }
 
-    private static ItemStack stack(Item item) {
-        return new ItemStack(item);
-    }
-
-    private static ItemStack[] icons() {
-        Item[] items = {Items.clock, Items.stick, Items.comparator, Items.compass, Items.leather_boots,
-                Items.repeater, Items.feather, Items.diamond_chestplate, Items.ender_eye, Items.glowstone_dust,
-                Items.cake, Items.feather, Items.golden_helmet, Items.blaze_rod, Items.fish, Items.banner,
-                Items.emerald, Items.nether_star, Items.blaze_powder, Items.leather_helmet, Items.record_13,
-                Items.fire_charge, Items.snowball, Items.ender_pearl, Items.sign, Items.map, Items.painting,
-                Item.getItemFromBlock(Blocks.leaves), Items.ghast_tear, Items.gunpowder,
-                Item.getItemFromBlock(Blocks.stone), Items.spawn_egg, Items.leather_leggings, Items.potionitem,
-                Items.bow, Items.golden_sword, Items.iron_sword, Item.getItemFromBlock(Blocks.glass), Items.spider_eye,
-                Items.name_tag, Items.redstone, Items.clock, Items.compass, Item.getItemFromBlock(Blocks.sapling),
-                Items.comparator, Items.sugar, Items.arrow, Items.potionitem, Items.bed, Items.writable_book,
-                Item.getItemFromBlock(Blocks.daylight_detector), Items.paper, Items.golden_apple, Items.iron_pickaxe,
-                Items.fishing_rod, Items.cooked_beef, Items.filled_map, Items.shears, Items.flint_and_steel,
-                Items.string, Items.glowstone_dust, Items.water_bucket, Items.bone,
-                Item.getItemFromBlock(Blocks.tnt), Item.getItemFromBlock(Blocks.pumpkin), Items.dye,
-                Items.enchanted_book, Items.diamond_sword, Items.gold_ingot, Items.rabbit_foot, Items.blaze_powder,
-                Items.prismarine_shard, Items.rabbit_hide, Items.iron_sword, Items.record_cat, Items.apple,
-                Items.glowstone_dust, Items.ender_eye, Items.fireworks, Items.iron_helmet, Items.lead, Items.glowstone_dust, Items.snowball, Items.coal, Items.dye, Items.cake,
-                Items.banner, Items.leather_helmet, Items.iron_ingot, Items.blaze_powder, Items.nether_star,
-                Items.ender_pearl, Items.blaze_rod, Items.ghast_tear, Items.firework_charge};
-        ItemStack[] out = new ItemStack[items.length];
-        for (int i = 0; i < items.length; i++) out[i] = stack(items[i]);
-        return out;
-    }
-
     /** Makes the next opened menu start on the cosmetics page. */
     static void showCosmetics() {
         tab = 1;
@@ -135,7 +107,6 @@ public class NovaMenu extends GuiScreen {
 
     @Override
     public void initGui() {
-        if (icons == null) icons = icons();
         Keyboard.enableRepeatEvents(true);
         layout();
         String text = search == null ? "" : search.getText();
@@ -147,7 +118,11 @@ public class NovaMenu extends GuiScreen {
     }
 
     private float zoom() {
-        return NovaClient.MENU_SCALES[NovaClient.menuSize];
+        float fit = Math.min(width / 340F, height / 205F);
+        float normal = Math.min(1F, fit);
+        float size = NovaClient.menuPercent / 100F;
+        // 100% is the usual size; 200% fills the screen
+        return size <= 1F ? normal * size : normal + (Math.max(fit, normal) - normal) * (size - 1F);
     }
 
     /** The menu is laid out in its own units and then drawn at the chosen size. */
@@ -162,8 +137,8 @@ public class NovaMenu extends GuiScreen {
     }
 
     private void resize(int step) {
-        NovaClient.menuSize = Math.max(0, Math.min(NovaClient.MENU_SCALES.length - 1, NovaClient.menuSize + step));
-        NovaClient.saveOption("Menu size", NovaClient.menuSize);
+        NovaClient.menuPercent = Math.max(50, Math.min(200, NovaClient.menuPercent + step * 10));
+        NovaClient.saveOption("Menu percent", NovaClient.menuPercent);
         layout();
         scroll = Math.min(scroll, maxScroll());
     }
@@ -192,10 +167,13 @@ public class NovaMenu extends GuiScreen {
             }
         } else if (tab == 1) {
             if (!favouritesOnly) {
-                action(Items.skull, () -> "Skins & Sync", "Your skin and what your friends see",
+                action(Icons.SHIRT, () -> "Skins & Sync", "Your skin and what your friends see",
                         () -> mc.displayGuiScreen(new SyncScreen(this)));
-                action(Items.banner, () -> "Capes", "See all animated capes",
-                        () -> mc.displayGuiScreen(new CapeScreen(this)));
+                action(Icons.FLAG, () -> "Capes", "See all animated capes",
+                        () -> {
+                            Wardrobe.showCapes();
+                            mc.displayGuiScreen(new Wardrobe(this));
+                        });
             }
             for (int i : COSMETICS) module(i);
         } else {
@@ -232,51 +210,50 @@ public class NovaMenu extends GuiScreen {
             String[] video = Extras.videoLabels();
             for (int i = 0; i < video.length; i++) {
                 final int index = i;
-                action(Items.redstone, () -> Extras.videoLabels()[index], "Video setting",
+                action(Icons.SLIDERS, () -> Extras.videoLabels()[index], "Video setting",
                         () -> Extras.changeVideo(index));
             }
         } else if (filter == 2) {
-            action(Items.painting, () -> "Start Themes", "Pick an animated start screen",
+            action(Icons.IMAGE, () -> "Start Themes", "Pick an animated start screen",
                     () -> mc.displayGuiScreen(new ThemeScreen(this)));
-            action(Items.dye, () -> "Menu: " + Ui.THEMES[Ui.theme], "Colors of this menu", () -> {
+            action(Icons.PALETTE, () -> "Menu: " + Ui.THEMES[Ui.theme], "Colors of this menu", () -> {
                 Ui.theme = (Ui.theme + 1) % Ui.THEMES.length;
                 NovaClient.saveOption("Theme", Ui.theme);
             });
-            action(Items.map, () -> "Size: " + (int) (zoom() * 100) + "%", "Size of this menu", () -> {
-                resize(NovaClient.menuSize == NovaClient.MENU_SCALES.length - 1 ? -NovaClient.menuSize : 1);
-            });
-            action(Items.book, () -> "Profile " + (NovaClient.profile + 1), "Three saved setups",
+            action(Icons.ARROWS_LEFT_RIGHT, () -> "Sizes", "Menu and start screen button size",
+                    () -> mc.displayGuiScreen(new SizeScreen(this)));
+            action(Icons.BOOK, () -> "Profile " + (NovaClient.profile + 1), "Three saved setups",
                     NovaClient::nextProfile);
-            action(Items.skull, () -> "Skins & Sync", "Skin, group code and friends",
+            action(Icons.SHIRT, () -> "Skins & Sync", "Skin, group code and friends",
                     () -> mc.displayGuiScreen(new SyncScreen(this)));
-            action(Items.sign, () -> "Menus: " + (NovaClient.customMenus ? "SEclient" : "Vanilla"),
+            action(Icons.TABLE_CELLS_LARGE, () -> "Menus: " + (NovaClient.customMenus ? "SEclient" : "Vanilla"),
                     "Pause and options screens", () -> NovaClient.saveOption("Custom menus",
                             NovaClient.customMenus = !NovaClient.customMenus));
             // These need a world to be loaded
             if (mc.theWorld != null) {
-                action(Items.painting, () -> "Move HUD", "Drag things around the screen",
+                action(Icons.IMAGE, () -> "Move HUD", "Drag things around the screen",
                         () -> mc.displayGuiScreen(new NovaHudEditor(this)));
             }
         } else {
             if (mc.theWorld != null) {
-                action(Items.name_tag, () -> "Friends", "Chat with friends and open your world",
+                action(Icons.USERS, () -> "Friends", "Chat with friends and open your world",
                         () -> mc.displayGuiScreen(new NovaFriends(this)));
-                action(Items.map, () -> "Waypoints", "Add and remove saved places",
+                action(Icons.MAP, () -> "Waypoints", "Add and remove saved places",
                         () -> mc.displayGuiScreen(new WaypointScreen(this)));
             }
-            action(Items.comparator, () -> "Keybinds", "Change any key",
+            action(Icons.KEYBOARD, () -> "Keybinds", "Change any key",
                     () -> mc.displayGuiScreen(new GuiControls(this, mc.gameSettings)));
-            action(Items.painting, () -> "Resource Packs", "Enable and order your packs",
+            action(Icons.IMAGE, () -> "Resource Packs", "Enable and order your packs",
                     () -> mc.displayGuiScreen(new GuiScreenResourcePacks(this)));
-            action(Items.book, () -> "Mods Folder", "Add or remove mod files",
+            action(Icons.BOOK, () -> "Mods Folder", "Add or remove mod files",
                     () -> Sys.openURL(new File(NovaClient.gameDir, "mods").toURI().toString()));
-            action(Items.book, () -> "Client Folder", "Put background.png, cape.png or skin.png here",
+            action(Icons.BOOK, () -> "Client Folder", "Put background.png, cape.png or skin.png here",
                     () -> Sys.openURL(Capes.folder().toURI().toString()));
-            action(Items.emerald, () -> "Get Mods", "Download 1.8.9 mods",
+            action(Icons.DOWNLOAD, () -> "Get Mods", "Download 1.8.9 mods",
                     () -> mc.displayGuiScreen(new NovaStore(this, true)));
-            action(Items.emerald, () -> "Get Packs", "Download texture packs",
+            action(Icons.DOWNLOAD, () -> "Get Packs", "Download texture packs",
                     () -> mc.displayGuiScreen(new NovaStore(this, false)));
-            action(Items.nether_star, () -> "Get OptiFine", "Opens optifine.net: pick 1.8.9, put it in mods",
+            action(Icons.STAR, () -> "Get OptiFine", "Opens optifine.net: pick 1.8.9, put it in mods",
                     () -> Sys.openURL("https://optifine.net/downloads"));
         }
     }
@@ -284,11 +261,11 @@ public class NovaMenu extends GuiScreen {
     private void module(int i) {
         if (favouritesOnly && !NovaClient.favourites.contains(NovaClient.NAMES[i])) return;
         tiles.add(new Tile(() -> NovaClient.NAMES[i], () -> NovaClient.enabled[i], () -> NovaClient.toggle(i),
-                ABOUT[i], icons[i], i));
+                ABOUT[i], Icons.MODULES[i], i));
     }
 
-    private void action(Item icon, Supplier<String> label, String about, Runnable click) {
-        tiles.add(new Tile(label, null, click, about, stack(icon), -1));
+    private void action(char icon, Supplier<String> label, String about, Runnable click) {
+        tiles.add(new Tile(label, null, click, about, icon, -1));
     }
 
     private int totalRows() {
@@ -310,17 +287,17 @@ public class NovaMenu extends GuiScreen {
     /** Icons along the top bar; the ones that need a world are left out on the start screen. */
     private List<Object[]> bar() {
         List<Object[]> items = new ArrayList<Object[]>();
-        items.add(new Object[]{Items.comparator, "Settings", (Runnable) () -> open(2)});
-        items.add(new Object[]{Items.golden_helmet, "Cosmetics", (Runnable) () -> open(1)});
-        items.add(new Object[]{Items.emerald, "Wardrobe",
+        items.add(new Object[]{Icons.GEAR, "Settings", (Runnable) () -> open(2)});
+        items.add(new Object[]{Icons.HAT_COWBOY_SIDE, "Cosmetics", (Runnable) () -> open(1)});
+        items.add(new Object[]{Icons.SHIRT, "Wardrobe",
                 (Runnable) () -> mc.displayGuiScreen(new Wardrobe(this))});
         if (mc.theWorld != null) {
-            items.add(new Object[]{Items.name_tag, "Friends",
+            items.add(new Object[]{Icons.USERS, "Friends",
                     (Runnable) () -> mc.displayGuiScreen(new NovaFriends(this))});
-            items.add(new Object[]{Items.map, "Edit HUD",
+            items.add(new Object[]{Icons.ARROWS_UP_DOWN_LEFT_RIGHT, "Edit HUD",
                     (Runnable) () -> mc.displayGuiScreen(new NovaHudEditor(this))});
         }
-        items.add(new Object[]{Items.painting, "Themes",
+        items.add(new Object[]{Icons.PALETTE, "Themes",
                 (Runnable) () -> mc.displayGuiScreen(new ThemeScreen(this))});
         return items;
     }
@@ -372,7 +349,7 @@ public class NovaMenu extends GuiScreen {
         // Top bar
         Ui.round(left, top, 80, 24, 5, tab == 0 ? accent : Ui.card());
         drawGrid(left + 8, top + 8);
-        fontRendererObj.drawStringWithShadow("MOD MENU", left + 22, top + 8, 0xFFFFFF);
+        Type.BOLD.draw("MOD MENU", left + 22, top + 9, 8.5F, 0xFFFFFFFF);
         List<Object[]> items = bar();
         for (int i = 0; i < items.size(); i++) {
             int x = left + 86 + i * 30;
@@ -380,8 +357,8 @@ public class NovaMenu extends GuiScreen {
             boolean selected = (tab == 2 && name.equals("Settings")) || (tab == 1 && name.equals("Cosmetics"));
             boolean over = inside(mouseX, mouseY, x, top, 26, 24);
             Ui.round(x, top, 26, 24, 5, selected ? accent : over ? Ui.cardHover() : Ui.card());
-            item(stack((Item) items.get(i)[0]), x + 13, top + 12, 1F);
-            if (over) fontRendererObj.drawStringWithShadow(name, x, top - 10, 0xFFFFFF);
+            Type.icon((Character) items.get(i)[0], x + 13, top + 12, 11F, 0xFFFFFFFF);
+            if (over) Type.REGULAR.draw(name, x, top - 9, 8.5F, 0xFFFFFFFF);
         }
         flat(mouseX, mouseY, left + w - 40, top + 3, 18, 18, "-", Ui.card());
         flat(mouseX, mouseY, left + w - 19, top + 3, 18, 18, "+", Ui.card());
@@ -399,10 +376,10 @@ public class NovaMenu extends GuiScreen {
         search.xPosition = searchX() + 6;
         search.yPosition = top + 38;
         search.drawTextBox();
-        if (search.getText().isEmpty()) fontRendererObj.drawString("Search", searchX() + 12, top + 38, 0x666677);
+        if (search.getText().isEmpty()) Type.REGULAR.draw("Search", searchX() + 12, top + 38, 8.5F, 0xFF666677);
         if (tab < 2) {
             Ui.round(searchX() - 20, top + 34, 16, 15, 4, favouritesOnly ? accent : Ui.card());
-            heart(searchX() - 15, top + 39, 0xFFFFFFFF);
+            Type.icon(Icons.HEART, searchX() - 12, top + 41.5F, 8F, 0xFFFFFFFF);
         }
 
         String about = "";
@@ -415,7 +392,7 @@ public class NovaMenu extends GuiScreen {
             tile.hover += ((over ? 1F : 0F) - tile.hover) * step;
             card(tile, x, y, mouseX, mouseY, accent);
         }
-        if (tiles.isEmpty()) drawCenteredString(fontRendererObj, "Nothing here", left + w / 2, top + 90, 0x888899);
+        if (tiles.isEmpty()) Type.REGULAR.centered("Nothing here", left + w / 2F, top + 90, 10F, 0xFF888899);
         if (maxScroll() > 0) {
             float area = rows * (CARD_H + 6) - 6;
             float bar = area * rows / totalRows();
@@ -430,8 +407,7 @@ public class NovaMenu extends GuiScreen {
                 Ui.round(x, top + h - 10, 8, 8, 4, color);
             }
         } else {
-            fontRendererObj.drawString(fontRendererObj.trimStringToWidth(about, w - 16), left + 9, top + h - 10,
-                    0x9999AA);
+            Type.REGULAR.draw(Type.REGULAR.trim(about, 8F, w - 16), left + 9, top + h - 9, 8F, 0xFF9999AA);
         }
         GlStateManager.popMatrix();
     }
@@ -439,20 +415,25 @@ public class NovaMenu extends GuiScreen {
     private void card(Tile tile, int x, int y, int mouseX, int mouseY, int accent) {
         boolean on = tile.state != null && tile.state.getAsBoolean();
         Ui.round(x, y, cardW, CARD_H, 5, mix(Ui.card(), Ui.cardHover(), tile.hover));
-        Ui.outline(x, y, cardW, CARD_H, 5, mix(0xFF2A2A34, accent, tile.hover));
-        boolean grey = tile.state != null && !on;
-        fontRendererObj.drawString(fontRendererObj.trimStringToWidth(tile.label.get(), cardW - 22), x + 6, y + 6,
-                grey ? 0x9A9AA6 : 0xFFFFFF);
-        if (tile.module >= 0) {
-            Ui.round(x + cardW - 15, y + 3, 12, 12, 3, Ui.side());
-            heart(x + cardW - 12, y + 7, favourite(tile) ? 0xFFFF4466 : 0xFF6A6A76);
+        // An accent line grows along the bottom under the mouse; no border
+        if (tile.hover > 0.03F) {
+            float line = (cardW - 12) * tile.hover;
+            Ui.round(x + (cardW - line) / 2F, y + CARD_H - 2.5F, line, 1.5F, 0.7F, accent);
         }
-        item(tile.icon, x + cardW / 2F, y + 30 - tile.hover * 2, 1.6F);
+        boolean grey = tile.state != null && !on;
+        Type.REGULAR.draw(Type.REGULAR.trim(tile.label.get(), 8F, cardW - 22), x + 6, y + 6, 8F,
+                grey ? 0xFF9A9AA6 : 0xFFFFFFFF);
+        if (tile.module >= 0) {
+            Type.icon(Icons.HEART, x + cardW - 9, y + 9, 8F, favourite(tile) ? 0xFFFF4466 : 0xFF55555F);
+        }
+        float cy = y + 30 - tile.hover * 2;
+        Ui.round(x + cardW / 2F - 13, cy - 13, 26, 26, 13, on ? (accent & 0xFFFFFF) | 0x45000000 : 0x18FFFFFF);
+        Type.icon(tile.icon, x + cardW / 2F, cy, 14F + tile.hover * 2F, on ? 0xFFFFFFFF : 0xFFB8B8C6);
         int by = y + CARD_H - 19;
         if (tile.module >= 0) {
-            Ui.round(x + 5, by, 16, 14, 3,
+            Ui.round(x + 5, by, 16, 14, 4,
                     inside(mouseX, mouseY, x + 5, by, 16, 14) ? Ui.cardHover() : Ui.side());
-            gear(x + 13, by + 7, Ui.side());
+            Type.icon(Icons.GEAR, x + 13, by + 7, 8F, 0xFFD0D0DA);
             boolean locked = Shop.locked(tile.module);
             flat(mouseX, mouseY, x + 25, by, cardW - 30, 14, locked ? "Locked" : on ? "Enabled" : "Disabled",
                     locked ? 0xFF6A5210 : on ? 0xFF1F7A3A : Ui.side());
@@ -461,48 +442,14 @@ public class NovaMenu extends GuiScreen {
         }
     }
 
-    private void item(ItemStack stack, float cx, float cy, float size) {
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(cx, cy, 0);
-        GlStateManager.scale(size, size, 1F);
-        RenderHelper.enableGUIStandardItemLighting();
-        mc.getRenderItem().renderItemAndEffectIntoGUI(stack, -8, -8);
-        RenderHelper.disableStandardItemLighting();
-        GlStateManager.disableLighting();
-        GlStateManager.popMatrix();
-    }
-
     private static void drawGrid(int x, int y) {
         for (int i = 0; i < 4; i++) drawRect(x + i % 2 * 5, y + i / 2 * 5, x + i % 2 * 5 + 3, y + i / 2 * 5 + 3, -1);
     }
 
-    private static void heart(int x, int y, int color) {
-        drawRect(x, y, x + 2, y + 1, color);
-        drawRect(x + 3, y, x + 5, y + 1, color);
-        drawRect(x - 1, y + 1, x + 6, y + 3, color);
-        drawRect(x, y + 3, x + 5, y + 4, color);
-        drawRect(x + 1, y + 4, x + 4, y + 5, color);
-        drawRect(x + 2, y + 5, x + 3, y + 6, color);
-    }
-
-    private static void gear(int x, int y, int hole) {
-        for (int i = 0; i < 8; i++) {
-            float dx = (float) Math.cos(i * Math.PI / 4) * 4;
-            float dy = (float) Math.sin(i * Math.PI / 4) * 4;
-            Ui.round(x + dx - 1, y + dy - 1, 2, 2, 0.5F, 0xFFD0D0DA);
-        }
-        Ui.round(x - 3.5F, y - 3.5F, 7, 7, 3.5F, 0xFFD0D0DA);
-        Ui.round(x - 1.5F, y - 1.5F, 3, 3, 1.5F, hole);
-    }
-
     /** A flat button with small centred text; lightens under the mouse. */
     private void flat(int mouseX, int mouseY, int x, int y, int bw, int bh, String text, int color) {
-        Ui.round(x, y, bw, bh, 3, inside(mouseX, mouseY, x, y, bw, bh) ? mix(color, 0xFFFFFFFF, 0.15F) : color);
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(x + bw / 2F, y + bh / 2F - 3, 0);
-        GlStateManager.scale(0.75F, 0.75F, 1F);
-        drawCenteredString(fontRendererObj, text, 0, 0, 0xFFFFFF);
-        GlStateManager.popMatrix();
+        Ui.round(x, y, bw, bh, 4, inside(mouseX, mouseY, x, y, bw, bh) ? mix(color, 0xFFFFFFFF, 0.15F) : color);
+        Type.REGULAR.centered(text, x + bw / 2F, y + bh / 2F - 2.6F, 7.5F, 0xFFFFFFFF);
     }
 
     private static int swatch(int i) {

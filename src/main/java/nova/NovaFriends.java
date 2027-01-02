@@ -68,6 +68,7 @@ public class NovaFriends extends GuiScreen {
         buttonList.add(new Ui.Button(4, x + 32, y + h - 52, 20, 18, ">"));
         buttonList.add(new Ui.Button(5, x + w - 54, y + h - 54, 46, 20, "Send"));
         buttonList.add(new Ui.Button(2, x + 10, y + h - 26, 60, 20, "Back"));
+        buttonList.add(new Ui.Button(8, x + 76, y + h - 26, 92, 20, "Screenshots"));
         if (!to.isEmpty()) buttonList.add(new Ui.Button(6, x + 180, y + h - 26, 110, 20, "Talk to everyone"));
         if (mc.isSingleplayer()) buttonList.add(new Ui.Button(7, x + w - 88, y + h - 26, 80, 20, "Open world"));
     }
@@ -132,6 +133,7 @@ public class NovaFriends extends GuiScreen {
             to = "";
             rebuild();
         } else if (id == 7) openWorld();
+        else if (id == 8) mc.displayGuiScreen(new Gallery(this, to));
         else if (id >= 100) {
             int index = page * perPage + id % 100;
             String friend = friends.get(index);

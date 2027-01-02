@@ -16,7 +16,6 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
-import org.lwjgl.Sys;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -263,9 +262,7 @@ public class TitleScreen extends GuiScreen {
             else if (i == 1) mc.displayGuiScreen(new GuiMultiplayer(this));
             else if (i == 2) mc.displayGuiScreen(new Wardrobe(this));
             else if (i == 3) {
-                File shots = new File(NovaClient.gameDir, "screenshots");
-                shots.mkdirs();
-                Sys.openURL(shots.toURI().toString());
+                mc.displayGuiScreen(new Gallery(this));
             } else if (i == 4) mc.displayGuiScreen(new NovaMenu(this));
             else if (i == 5) mc.displayGuiScreen(new GuiOptions(this, mc.gameSettings));
             else mc.shutdown();

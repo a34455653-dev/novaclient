@@ -15,7 +15,7 @@ final class Capes {
     static final String[] STYLES = {"Rainbow", "Galaxy", "Fire", "Matrix", "Ocean", "Lava", "SE Logo", "Aurora", "Storm", "Starfall", "Sunset", "Custom",
             "Lo-fi Night", "Lavender Clouds", "Koi Pond", "Rainy Window",
             "Blood Moon", "Dragon Scales", "Cherry Blossom", "Black Flame", "Neon Grid", "Crystal Ice", "Royal Gold",
-            "Nebula"};
+            "Nebula", "Great Wave", "Torii Sunset", "Manga Panels", "Moonlit Blade"};
     static final int CUSTOM = 11;
     private static ResourceLocation custom;
     private static int frames = 1;
@@ -224,6 +224,53 @@ final class Capes {
                 float star = (float) (Math.sin(Math.floor(x * 2) * 91.7 + Math.floor(y * 2) * 47.3) * 43758.5453);
                 star -= Math.floor(star);
                 if (star > 0.95F) out = blend(out, 0xFFFFFF, 0.5F + 0.5F * (float) Math.sin(time * 3 + star * 400));
+                return out;
+            }
+            case 24: {
+                int out = blend(0xF0E4C8, 0xD8C8A8, v);
+                for (int i = 2; i >= 0; i--) {
+                    float crest = 6 + i * 3.2F + (float) (Math.sin(x * 0.7 + time * (1.2 + i * 0.4) + i * 2) * 1.6);
+                    if (y > crest) {
+                        float depth = y - crest;
+                        out = depth < 0.7F ? 0xF4F8FF : blend(0x2A5AA8, 0x0A1E48, depth / 5F + i * 0.2F);
+                        if (depth > 1.2F && (depth + x * 0.3F) % 1.6F < 0.3F) out = 0x6A9AD8;
+                    }
+                }
+                return out;
+            }
+            case 25: {
+                int out = blend(0x401858, 0xFF8A40, v * 1.4F);
+                out = blend(out, 0xFFE8A0, soft((float) Math.hypot(x - 5, y - 8) - 2.6F));
+                if (y > 12) out = blend(0x7A2A38, 0x180818, (y - 12) / 4F + (float) Math.sin(x * 3 + y * 4 - time * 3) * 0.12F);
+                boolean gate = (y > 5 && y < 6 && x > 1 && x < 9) || (y > 7 && y < 7.6F && x > 1.8F && x < 8.2F)
+                        || (y > 5.5F && y < 13 && (Math.abs(x - 2.8F) < 0.45F || Math.abs(x - 7.2F) < 0.45F));
+                return gate ? 0x1A0408 : out;
+            }
+            case 26: {
+                boolean border = Math.abs(y - 5 - x * 0.2F) < 0.3F || Math.abs(y - 11 + x * 0.25F) < 0.3F;
+                if (border) return 0x101014;
+                float panel = y < 5 + x * 0.2F ? 0 : y < 11 - x * 0.25F ? 1 : 2;
+                if (panel == 0) {
+                    double angle = Math.atan2(y - 2.5, x - 5);
+                    return Math.sin(angle * 14 + time * 5) > 0.55 && Math.hypot(x - 5, y - 2.5) > 1.6 ? 0x202028 : 0xF4F4F0;
+                }
+                if (panel == 1) {
+                    float dots = (float) (Math.sin(x * 5) * Math.sin(y * 5));
+                    return dots > 0.25F ? 0xE02838 : 0xF8D8D0;
+                }
+                return blend(0x181820, 0xE8E8E4, ((x + y * 0.5F - time * 3 + 100) % 2F) < 0.5F ? 1F : 0F);
+            }
+            case 27: {
+                int out = blend(0x080C28, 0x28386A, v);
+                out = blend(out, 0xF0F4FF, soft((float) Math.hypot(x - 5, y - 4.5) - 2.8F));
+                float along = (x * 0.55F + (16 - y)) ;
+                float line = Math.abs((x - 1.5F) - (y - 3) * 0.55F);
+                if (line < 0.35F && y > 3 && y < 11.5F) {
+                    float shine = (float) Math.pow(Math.max(0, Math.sin(along * 0.6 - time * 3)), 6);
+                    return blend(0x9AA8C0, 0xFFFFFF, shine);
+                }
+                if (line < 0.9F && y >= 11.5F && y < 12.2F) return 0xC8981C;
+                if (line < 0.4F && y >= 12.2F && y < 14.5F) return (int) (y * 2) % 2 == 0 ? 0x701018 : 0x201014;
                 return out;
             }
             case 6:

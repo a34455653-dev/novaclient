@@ -126,6 +126,11 @@ public class Cosmetics {
         if (on[96]) part(96, 1.28, -0.2, t -> seraphWings(moving(), speed));
         if (on[97]) part(97, 1.28, -0.2, t -> voidWings(moving(), speed));
         if (on[98]) part(98, 1.25, -0.22, t -> bladeWings(moving(), speed));
+        if (on[109]) part(109, 0.75, -0.15, t -> nineTails(moving()));
+        if (on[112]) part(112, 1.1, -0.22, t -> cleaver(t));
+        if (on[115]) part(115, 1.3, -0.35, t -> swordFan(t));
+        if (on[118]) part(118, 1.2, -0.4, t -> magicSeal(t));
+        if (on[119]) part(119, 1.4, 0, t -> scarf(moving(), speed));
         if (on[88]) robotArm(time);
         if (on[89]) fists(time);
         GlStateManager.popMatrix();
@@ -147,12 +152,19 @@ public class Cosmetics {
         if (on[79]) part(79, 1.86, 0, t -> propeller(t));
         if (on[90]) part(90, 2.25, 0, t -> orrery(t));
         if (on[107]) part(107, 1.65, 0.3, t -> oniMask(t));
+        if (on[110]) part(110, 1.75, 0, t -> headband(moving(), speed));
+        if (on[111]) part(111, 1.65, 0.3, t -> kitsuneMask());
+        if (on[113]) part(113, 1.66, 0.26, t -> glowingEyes(t, speed));
+        if (on[116]) part(116, 1.86, 0, t -> kabuto());
         if (on[86]) part(86, 1.75, 0, t -> bandana(moving(), speed));
         if (on[87]) part(87, 1.52, 0, t -> faceMask(t));
         GlStateManager.popMatrix();
 
         if (on[66]) part(66, 0, 0, t -> runes(t));
         if (on[108]) part(108, 1.1, 0, t -> spiritFlames(t));
+        if (on[114]) part(114, 1.1, 0, t -> skyDragon(t));
+        if (on[117]) part(117, 0.4, 0, t -> spiritWolf(t));
+        if (on[120]) part(120, 0, 0, t -> cursedFlames(t));
         if (on[67]) part(67, 1.2, 0, t -> swords(t));
         if (on[68]) part(68, 1.1, 0, t -> rings(t));
         if (on[16]) part(16, 1.1, 0, t -> crystals(t));
@@ -1218,6 +1230,306 @@ public class Cosmetics {
             }
         }
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+    }
+
+    private void nineTails(float time) {
+        for (int k = -4; k <= 4; k++) {
+            for (int i = 1; i <= 11; i++) {
+                double f = i / 11.0;
+                double spread = k * 0.24;
+                double sway = Math.sin(time * 2.2 - f * 3 + k * 0.8) * 0.14 * f;
+                double x = Math.sin(spread) * f * 1.05 + sway;
+                double y = 0.75 + Math.cos(spread) * f * f * 1.05 - Math.sin(f * Math.PI) * 0.12;
+                double z = -0.15 - Math.sin(f * Math.PI * 0.6) * 0.62 - Math.abs(k) * 0.008;
+                double width = 0.035 + Math.sin(f * Math.PI * 0.92) * 0.085;
+                gem(x, y, z, width, width, i > 8 ? 0xFFF6E8 : i > 5 ? 0xFFB040 : 0xF06818);
+            }
+        }
+    }
+
+    private void cleaver(float time) {
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(0, 1.12, -0.23);
+        GlStateManager.rotate(40F, 0F, 0F, 1F);
+        flat(-0.14, -0.72, 0.14, 0.42, 0x8A93A8, 255);
+        flat(-0.14, -0.72, -0.09, 0.42, 0xE8F0FF, 255);
+        flat(0.02, -0.66, 0.05, 0.36, 0x50586C, 255);
+        WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+        point(wr, -0.14, -0.72, 0, 0xE8F0FF, 255);
+        point(wr, 0.14, -0.72, 0, 0x8A93A8, 255);
+        point(wr, -0.14, -0.92, 0, 0xFFFFFF, 255);
+        end();
+        double glint = -0.7 + (time * 0.5) % 1.0 * 1.0;
+        flat(-0.14, glint, 0.14, glint + 0.05, 0xFFFFFF, 130);
+        flat(-0.18, 0.42, 0.18, 0.47, 0x2A2A34, 255);
+        for (int i = 0; i < 7; i++) {
+            flat(-0.035, 0.47 + i * 0.045, 0.035, 0.515 + i * 0.045, i % 2 == 0 ? 0xE8E0D0 : 0x8A1020, 255);
+        }
+        GlStateManager.popMatrix();
+    }
+
+    private void swordFan(float time) {
+        for (int i = -3; i <= 3; i++) {
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(0, 1.15, -0.36 - Math.abs(i) * 0.012);
+            GlStateManager.rotate(i * 27F + (float) Math.sin(time * 1.5 + i) * 3F, 0F, 0F, 1F);
+            GlStateManager.translate(0, 0.62 + Math.sin(time * 2.5 + i * 0.9) * 0.04, 0);
+            flat(-0.035, -0.08, 0.035, 0.5, 0x8FD8FF, 220);
+            flat(-0.01, -0.08, 0.01, 0.5, 0xFFFFFF, 255);
+            WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+            point(wr, -0.035, 0.5, 0, 0x8FD8FF, 220);
+            point(wr, 0.035, 0.5, 0, 0x8FD8FF, 220);
+            point(wr, 0, 0.64, 0, 0xFFFFFF, 255);
+            end();
+            flat(-0.1, -0.12, 0.1, -0.08, 0xFFC93C, 255);
+            flat(-0.02, -0.28, 0.02, -0.12, 0x3A2A60, 255);
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private void magicSeal(float time) {
+        double z = -0.42;
+        GlStateManager.tryBlendFuncSeparate(770, 1, 1, 0);
+        int color = rgb(0.76F + (float) Math.sin(time) * 0.05F, 0.65F, 1F);
+        double[][] rings = {{0.95, 0.9}, {0.72, 0.7}, {0.3, 0.27}};
+        for (double[] r : rings) {
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= 48; i++) {
+                double a = i * Math.PI / 24;
+                point(wr, Math.cos(a) * r[0], 1.2 + Math.sin(a) * r[0], z, color, 210);
+                point(wr, Math.cos(a) * r[1], 1.2 + Math.sin(a) * r[1], z, color, 210);
+            }
+            end();
+        }
+        for (int star = 0; star < 2; star++) {
+            WorldRenderer wr = begin(GL11.GL_LINE_LOOP);
+            for (int i = 0; i < 3; i++) {
+                double a = time * (0.6 - star * 1.2) + star * Math.PI / 3 + i * Math.PI * 2 / 3;
+                point(wr, Math.cos(a) * 0.7, 1.2 + Math.sin(a) * 0.7, z, 0xFFFFFF, 220);
+            }
+            end();
+        }
+        for (int i = 0; i < 12; i++) {
+            double a = -time * 0.4 + i * Math.PI / 6;
+            gem(Math.cos(a) * 0.82, 1.2 + Math.sin(a) * 0.82, z, 0.028, 0.05, i % 3 == 0 ? 0xFFFFFF : color);
+        }
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+    }
+
+    private void scarf(float time, float speed) {
+        double s = 0.27;
+        double[][] corners = {{-s, s}, {s, s}, {s, -s}, {-s, -s}};
+        for (int i = 0; i < 4; i++) {
+            double[] a = corners[i];
+            double[] b = corners[(i + 1) % 4];
+            WorldRenderer wr = begin(GL11.GL_QUADS);
+            point(wr, a[0], 1.34, a[1], 0x9A0C18, 255);
+            point(wr, b[0], 1.34, b[1], 0x9A0C18, 255);
+            point(wr, b[0], 1.47, b[1], 0xE82838, 255);
+            point(wr, a[0], 1.47, a[1], 0xE82838, 255);
+            end();
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= 16; i++) {
+                double f = i / 16.0;
+                double wave = Math.sin(time * 4.5 - f * 6 + side) * 0.1 * f;
+                double x = side * (0.12 + f * 0.1) + wave * 0.6;
+                double y = 1.42 - f * (0.6 - speed * 0.5) + wave;
+                double z = -0.28 - f * 0.85;
+                int color = shaded(0xD81C2C, 0.8 + 0.25 * Math.cos(time * 4.5 - f * 6 + side));
+                point(wr, x - 0.07, y, z, color, 255);
+                point(wr, x + 0.07, y - 0.02, z, color, 255);
+            }
+            end();
+        }
+    }
+
+    private void headband(float time, float speed) {
+        double s = 0.27;
+        double[][] corners = {{-s, s}, {s, s}, {s, -s}, {-s, -s}};
+        for (int i = 0; i < 4; i++) {
+            double[] a = corners[i];
+            double[] b = corners[(i + 1) % 4];
+            WorldRenderer wr = begin(GL11.GL_QUADS);
+            point(wr, a[0], 1.71, a[1], 0x161C38, 255);
+            point(wr, b[0], 1.71, b[1], 0x161C38, 255);
+            point(wr, b[0], 1.82, b[1], 0x2C3870, 255);
+            point(wr, a[0], 1.82, a[1], 0x2C3870, 255);
+            end();
+        }
+        flat3(-0.16, 1.715, 0.16, 1.815, s + 0.006, 0xC8CEDC);
+        flat3(-0.15, 1.79, 0.15, 1.805, s + 0.008, 0xFFFFFF);
+        gem(0, 1.762, s + 0.012, 0.028, 0.035, 0x50586C);
+        for (int side = -1; side <= 1; side += 2) {
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= 10; i++) {
+                double f = i / 10.0;
+                double wave = Math.sin(time * 5 - f * 5 + side) * 0.07 * f;
+                double x = side * (0.03 + f * 0.13) + wave * 0.5;
+                double y = 1.77 - f * (0.4 - speed * 0.3) + wave;
+                double z = -s - 0.01 - f * 0.4;
+                point(wr, x - 0.035, y, z, 0x222C58, 255);
+                point(wr, x + 0.035, y, z, 0x2C3870, 255);
+            }
+            end();
+        }
+    }
+
+    private void kitsuneMask() {
+        double z = 0.285;
+        double[][] outline = {{-0.2, 1.79}, {0, 1.82}, {0.2, 1.79}, {0.18, 1.62}, {0.07, 1.49}, {0, 1.43},
+                {-0.07, 1.49}, {-0.18, 1.62}, {-0.2, 1.79}};
+        WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+        point(wr, 0, 1.64, z + 0.035, 0xFFFFFF, 255);
+        for (double[] p : outline) point(wr, p[0], p[1], z, 0xD8D8E0, 255);
+        end();
+        for (int side = -1; side <= 1; side += 2) {
+            wr = begin(GL11.GL_TRIANGLES);
+            // Ear, red inside, eye slit and cheek stripes
+            point(wr, side * 0.07, 1.79, z, 0xFFFFFF, 255);
+            point(wr, side * 0.2, 1.77, z, 0xE0E0E8, 255);
+            point(wr, side * 0.22, 2.02, z - 0.04, 0xFFFFFF, 255);
+            point(wr, side * 0.11, 1.81, z + 0.01, 0xD01828, 255);
+            point(wr, side * 0.18, 1.8, z + 0.01, 0xD01828, 255);
+            point(wr, side * 0.2, 1.95, z - 0.02, 0xD01828, 255);
+            point(wr, side * 0.04, 1.65, z + 0.045, 0x14060A, 255);
+            point(wr, side * 0.14, 1.69, z + 0.045, 0x14060A, 255);
+            point(wr, side * 0.11, 1.65, z + 0.045, 0x14060A, 255);
+            point(wr, side * 0.19, 1.61, z + 0.04, 0xD01828, 255);
+            point(wr, side * 0.09, 1.59, z + 0.045, 0xD01828, 255);
+            point(wr, side * 0.18, 1.575, z + 0.04, 0xD01828, 255);
+            end();
+        }
+        gem(0, 1.755, z + 0.04, 0.022, 0.04, 0xD01828);
+        gem(0, 1.48, z + 0.03, 0.022, 0.018, 0x14060A);
+    }
+
+    private void glowingEyes(float time, float speed) {
+        GlStateManager.tryBlendFuncSeparate(770, 1, 1, 0);
+        int color = shaded(0x30D0FF, 0.85 + 0.15 * Math.sin(time * 5));
+        for (int side = -1; side <= 1; side += 2) {
+            double x = side * 0.125;
+            flat3(x - 0.062, 1.632, x + 0.062, 1.692, 0.262, color);
+            flat3(x - 0.028, 1.648, x + 0.028, 1.676, 0.264, 0xFFFFFF);
+            // A trail of light off the outer corner
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= 10; i++) {
+                double f = i / 10.0;
+                double px = x + side * f * (0.24 + speed * 0.2);
+                double py = 1.665 + Math.sin(time * 7 - f * 5) * 0.025 * f + f * 0.07;
+                double half = 0.025 * (1 - f);
+                point(wr, px, py - half, 0.27 - f * 0.08, color, (int) (220 * (1 - f)));
+                point(wr, px, py + half, 0.27 - f * 0.08, color, (int) (220 * (1 - f)));
+            }
+            end();
+        }
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+    }
+
+    private void kabuto() {
+        double y = 1.87;
+        double[][] layers = {{0.34, 0}, {0.32, 0.08}, {0.24, 0.17}, {0.12, 0.22}, {0.0, 0.24}};
+        for (int l = 0; l + 1 < layers.length; l++) {
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= 20; i++) {
+                double a = i * Math.PI / 10;
+                int color = i % 2 == 0 ? 0x30303C : 0x1C1C24;
+                point(wr, Math.cos(a) * layers[l][0], y + layers[l][1], Math.sin(a) * layers[l][0], color, 255);
+                point(wr, Math.cos(a) * layers[l + 1][0], y + layers[l + 1][1], Math.sin(a) * layers[l + 1][0], color, 255);
+            }
+            end();
+        }
+        ring(y, 0.33, 0.37, 0xC8981C, 255, 255);
+        // Neck guard round the back and sides
+        WorldRenderer wr = begin(GL11.GL_TRIANGLE_STRIP);
+        for (int i = 0; i <= 14; i++) {
+            double a = Math.PI + i * Math.PI / 14;
+            point(wr, Math.cos(a) * 0.34, y, Math.sin(a) * 0.34, 0x8A1420, 255);
+            point(wr, Math.cos(a) * 0.46, y - 0.28, Math.sin(a) * 0.46, 0x5A0A14, 255);
+        }
+        end();
+        for (int side = -1; side <= 1; side += 2) {
+            wr = begin(GL11.GL_TRIANGLE_STRIP);
+            for (int i = 0; i <= 10; i++) {
+                double f = i / 10.0;
+                double px = side * (0.04 + Math.sin(f * 1.7) * 0.34);
+                double py = y + 0.06 + f * f * 0.42;
+                double w = 0.045 * (1 - f);
+                point(wr, px, py, 0.345, 0xFFD860, 255);
+                point(wr, px - side * w, py + w, 0.345, 0xC8981C, 255);
+            }
+            end();
+        }
+        gem(0, y + 0.08, 0.35, 0.045, 0.055, 0xE02030);
+    }
+
+    private void skyDragon(float time) {
+        for (int i = 30; i >= 0; i--) {
+            double a = time * 1.4 - i * 0.17;
+            double r = 0.82;
+            double x = Math.cos(a) * r;
+            double z = Math.sin(a) * r;
+            double y = 1.15 + Math.sin(a * 0.75) * 0.65;
+            double size = i == 0 ? 0.13 : 0.095 * (1 - i / 38.0);
+            gem(x, y, z, size, size, i % 2 == 0 ? 0x20C890 : 0x108868);
+            if (i % 2 == 1) gem(x, y + size * 1.25, z, size * 0.3, size * 0.7, 0xFFC840);
+            if (i == 0) {
+                for (int side = -1; side <= 1; side += 2) {
+                    double ox = Math.cos(a) * side * 0.07;
+                    double oz = Math.sin(a) * side * 0.07;
+                    gem(x + ox, y + 0.17, z + oz, 0.018, 0.09, 0xFFE27A);
+                    gem(x + ox * 1.6, y + 0.04, z + oz * 1.6, 0.025, 0.025, 0xFF3040);
+                    // Whiskers trailing back
+                    for (int k = 1; k < 7; k++) {
+                        double back = a - k * 0.07;
+                        gem(Math.cos(back) * (r + side * (0.08 + k * 0.025)), y - k * 0.012 + Math.sin(time * 8 + k) * 0.01,
+                                Math.sin(back) * (r + side * (0.08 + k * 0.025)), 0.012, 0.012, 0xFFF0C0);
+                    }
+                }
+            }
+        }
+    }
+
+    private void spiritWolf(float time) {
+        GlStateManager.pushMatrix();
+        GlStateManager.rotate(-time * 55F % 360F, 0F, 1F, 0F);
+        GlStateManager.translate(0.95, Math.abs(Math.sin(time * 7)) * 0.07, 0);
+        // The wolf runs along +z
+        block(-0.11, 0.24, -0.24, 0.11, 0.46, 0.2, 0xDCEBFF);
+        block(-0.1, 0.36, 0.18, 0.1, 0.58, 0.4, 0xF2F8FF);
+        block(-0.05, 0.37, 0.4, 0.05, 0.46, 0.52, 0xC0D4F0);
+        gem(0, 0.445, 0.53, 0.022, 0.022, 0x203050);
+        for (int side = -1; side <= 1; side += 2) {
+            block(side * 0.08 - 0.03, 0.58, 0.22, side * 0.08 + 0.03, 0.68, 0.27, 0x9AB8E8);
+            gem(side * 0.055, 0.51, 0.405, 0.02, 0.02, 0x30C0FF);
+            double step = Math.sin(time * 14 + side) * 0.09;
+            block(side * 0.08 - 0.035, 0.02, 0.1 + step, side * 0.08 + 0.035, 0.24, 0.17 + step, 0xC0D4F0);
+            block(side * 0.08 - 0.035, 0.02, -0.21 - step, side * 0.08 + 0.035, 0.24, -0.14 - step, 0xC0D4F0);
+        }
+        for (int i = 0; i < 6; i++) {
+            gem(Math.sin(time * 6 - i * 0.6) * 0.03, 0.42 + i * 0.035, -0.26 - i * 0.06, 0.07 - i * 0.008,
+                    0.07 - i * 0.008, i > 3 ? 0x60D0FF : 0xE0F0FF);
+        }
+        GlStateManager.popMatrix();
+    }
+
+    private void cursedFlames(float time) {
+        for (int i = 0; i < 30; i++) {
+            double a = i * Math.PI / 15 + Math.sin(time * 0.7 + i) * 0.15;
+            double life = (time * 1.1 + i * 0.381) % 1.0;
+            double r = 0.6 - life * 0.25;
+            double base = life * 1.4;
+            double tall = (0.4 + 0.3 * Math.sin(time * 7 + i * 2)) * (1 - life);
+            int alpha = (int) (210 * (1 - life));
+            WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+            point(wr, Math.cos(a - 0.13) * r, base, Math.sin(a - 0.13) * r, 0x14001C, alpha);
+            point(wr, Math.cos(a + 0.13) * r, base, Math.sin(a + 0.13) * r, 0x3A0860, alpha);
+            point(wr, Math.cos(a + 0.2) * r * 0.85, base + tall, Math.sin(a + 0.2) * r * 0.85, 0xB020E0, 0);
+            end();
+        }
+        ring(0.03, 0.2, 0.75, 0x2A0040, 220, 0);
+        lightningBolts(time, 2, 0xE04060);
     }
 
     private void dragonWings(float time, float speed) {

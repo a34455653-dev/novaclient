@@ -28,16 +28,19 @@ import java.util.List;
 /** The locker: categories on the left, cards in the middle, your character on the right. */
 public class Wardrobe extends GuiScreen {
     private static final String[] CATEGORIES = {"All cosmetics", "Capes", "Wings", "Headwear", "Bodywear", "Auras",
-            "Hit effects", "Kill effects", "Skin changer", "Spin wheel", "Quests"};
+            "Hit effects", "Kill effects", "Anime", "Skin changer", "Spin wheel", "Quests"};
     private static final char[] SYMBOLS = {Icons.SHIRT, Icons.FLAG, Icons.DOVE, Icons.HAT_COWBOY_SIDE, Icons.USER,
-            Icons.FIRE, Icons.MODULES[99], Icons.MODULES[34], Icons.IMAGE, Icons.DICE_D20, Icons.TROPHY};
-    private static final int SKIN = 8;
-    private static final int WHEEL = 9;
-    private static final int QUESTS = 10;
+            Icons.FIRE, Icons.MODULES[99], Icons.MODULES[34], Icons.STAR, Icons.IMAGE, Icons.DICE_D20, Icons.TROPHY};
+    private static final int ANIME = 8;
+    private static final int SKIN = 9;
+    private static final int WHEEL = 10;
+    private static final int QUESTS = 11;
     private static final String[] SHOW = {"Everything", "Owned", "Locked"};
     private static final int[] WINGS = {11, 18, 65, 70, 71, 95, 96, 97, 98};
-    private static final int[] HEAD = {9, 10, 12, 13, 14, 19, 20, 69, 79, 86, 87, 90, 107};
-    private static final int[] AURAS = {16, 17, 21, 22, 66, 67, 68, 74, 75, 76, 77, 81, 82, 83, 84, 85, 108};
+    private static final int[] HEAD = {9, 10, 12, 13, 14, 19, 20, 69, 79, 86, 87, 90, 107, 110,
+            111, 113, 116};
+    private static final int[] AURAS = {16, 17, 21, 22, 66, 67, 68, 74, 75, 76, 77, 81, 82, 83, 84, 85, 108, 114,
+            118, 120};
     // Rarity of each slice; the wheel stops on a slice matching the prize
     private static final int[] SLICES = {0, 1, 0, 2, 0, 1, 3, 0, 1, 2, 0, 1, 0, 4, 2, 3};
     private static final float SPIN_MILLIS = 5200F;
@@ -67,7 +70,6 @@ public class Wardrobe extends GuiScreen {
     private int tick;
     private float kick;
     private Shop.Item prize;
-    private boolean duplicate;
     private long revealedAt;
 
     Wardrobe(GuiScreen parent) {
@@ -135,7 +137,10 @@ public class Wardrobe extends GuiScreen {
         all.addAll(Shop.ITEMS);
         String query = search.getText().trim().toLowerCase();
         for (Shop.Item item : all) {
-            if (page != 0 && category(item) != page) continue;
+            if (page == ANIME) {
+                boolean anime = item.cape >= 24 || item.module >= 99 || item.module == 81 || item.module == 85;
+                if (!anime) continue;
+            } else if (page != 0 && category(item) != page) continue;
             if (show == 1 && !Shop.owns(item)) continue;
             if (show == 2 && Shop.owns(item)) continue;
             if (!title(item).toLowerCase().contains(query)) continue;
@@ -237,9 +242,9 @@ public class Wardrobe extends GuiScreen {
 
     private void spin() {
         if (spinStart != 0) return;
-        java.util.Set<String> had = new java.util.HashSet<String>();
-        for (Shop.Item item : Shop.ITEMS) {
-            if (Shop.owns(item)) had.add(item.key());
+        if (Shop.wheelComplete()) {
+            status = "You have everything on the wheel!";
+            return;
         }
         Shop.Item won = Shop.spin();
         if (won == null) {
@@ -247,7 +252,6 @@ public class Wardrobe extends GuiScreen {
             return;
         }
         prize = won;
-        duplicate = had.contains(prize.key());
         int slice = (int) (Math.random() * SLICES.length);
         while (SLICES[slice] != prize.rarity) slice = (slice + 1) % SLICES.length;
         float size = 360F / SLICES.length;
@@ -298,6 +302,10 @@ public class Wardrobe extends GuiScreen {
         return (int) (y + 30 + i * step + (i >= SKIN ? step * 0.4F : 0));
     }
 
+    private float rowHeight() {
+        return Math.min(18F, (h - 64) / (CATEGORIES.length + 0.4F) - 0.5F);
+    }
+
     private float[] revealButton(int i) {
         return new float[]{width / 2F - 104 + i * 70, height / 2F + 66, 68, 18};
     }
@@ -321,7 +329,7 @@ public class Wardrobe extends GuiScreen {
             return;
         }
         for (int i = 0; i < CATEGORIES.length; i++) {
-            if (over(mouseX, mouseY, x + 4, categoryY(i), 92, 18)) {
+            if (over(mouseX, mouseY, x + 4, categoryY(i), 92, rowHeight())) {
                 sound("gui.button.press", 1.2F);
                 open(i);
                 return;
@@ -485,11 +493,11 @@ public class Wardrobe extends GuiScreen {
         Type.BOLD.draw("Wardrobe", x + 10, y + 10, 12F, 0xFFFFFFFF);
         for (int i = 0; i < CATEGORIES.length; i++) {
             int rowY = categoryY(i);
-            boolean hover = over(mouseX, mouseY, x + 4, rowY, 92, 18);
-            if (page == i) Ui.round(x + 4, rowY, 92, 18, 6, accent);
-            else if (hover) Ui.round(x + 4, rowY, 92, 18, 6, Ui.cardHover());
-            Type.icon(SYMBOLS[i], x + 15, rowY + 9, 9F, page == i ? 0xFFFFFFFF : 0xFFB8B8C8);
-            Type.REGULAR.draw(CATEGORIES[i], x + 25, rowY + 6, 8F, page == i ? 0xFFFFFFFF : 0xFFC8C8D6);
+            boolean hover = over(mouseX, mouseY, x + 4, rowY, 92, rowHeight());
+            if (page == i) Ui.round(x + 4, rowY, 92, rowHeight(), 6, accent);
+            else if (hover) Ui.round(x + 4, rowY, 92, rowHeight(), 6, Ui.cardHover());
+            Type.icon(SYMBOLS[i], x + 15, rowY + rowHeight() / 2, 8.5F, page == i ? 0xFFFFFFFF : 0xFFB8B8C8);
+            Type.REGULAR.draw(CATEGORIES[i], x + 25, rowY + rowHeight() / 2 - 3, 7.5F, page == i ? 0xFFFFFFFF : 0xFFC8C8D6);
         }
         button(mouseX, mouseY, x + 4, y + h - 24, 92, 18, "Back", Ui.card());
 
@@ -672,13 +680,14 @@ public class Wardrobe extends GuiScreen {
         triangle(-6, -3, 0, 13, 6, -3, 0xFFFF3D6E);
         GlStateManager.popMatrix();
 
-        int[] odds = {45, 30, 16, 7, 2};
+        int[] odds = Shop.chances();
+        int total = Math.max(1, odds[0] + odds[1] + odds[2] + odds[3] + odds[4]);
         for (int i = 0; i < 5; i++) {
             float rowY = y + 40 + i * 16;
             Ui.round(x + w - 76, rowY - 3, 68, 13, 5, Ui.card());
             Ui.round(x + w - 72, rowY + 1, 5, 5, 2.5F, Shop.RARITY_COLORS[i]);
             Type.REGULAR.draw(Shop.RARITIES[i], x + w - 64, rowY + 1, 7F, 0xFFFFFFFF);
-            Type.REGULAR.right(odds[i] + "%", x + w - 11, rowY + 1, 7F, 0xFFAAAABB);
+            Type.REGULAR.right(odds[i] == 0 ? "done" : Math.round(odds[i] * 100F / total) + "%", x + w - 11, rowY + 1, 7F, 0xFFAAAABB);
         }
         button(mouseX, mouseY, cx - 55, y + h - 30, 110, 22,
                 spinStart != 0 ? "Spinning..." : "SPIN  " + Shop.SPIN_COST, 0xFF8A6A10);
@@ -706,8 +715,7 @@ public class Wardrobe extends GuiScreen {
         GlStateManager.translate(0, 0, 500);
         picture(prize, cx, cy + 26, 34F, time);
         Type.BOLD.centered(title(prize), cx, cy + 34, 10F, 0xFFFFFFFF);
-        Type.REGULAR.centered(duplicate ? "You had it: +" + Shop.refund(prize) + " coins" : "New in your wardrobe",
-                cx, cy + 49, 8F, duplicate ? 0xFFFFD23F : 0xFF6CFF9C);
+        Type.REGULAR.centered("New in your wardrobe", cx, cy + 49, 8F, 0xFF6CFF9C);
         String[] labels = {wearing(prize) ? "Wearing it" : "Wear it", "Spin again", "Close"};
         for (int i = 0; i < 3; i++) {
             float[] b = revealButton(i);

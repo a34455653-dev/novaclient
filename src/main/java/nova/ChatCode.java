@@ -71,6 +71,32 @@ final class ChatCode {
         }
     }
 
+    /** Scrambles a file: 16 random bytes followed by the encrypted data. */
+    static byte[] lock(String code, byte[] data) {
+        try {
+            byte[] iv = new byte[16];
+            new SecureRandom().nextBytes(iv);
+            byte[] secret = cipher(Cipher.ENCRYPT_MODE, code, iv).doFinal(data);
+            byte[] out = new byte[16 + secret.length];
+            System.arraycopy(iv, 0, out, 0, 16);
+            System.arraycopy(secret, 0, out, 16, secret.length);
+            return out;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Null if it was not scrambled with this code. */
+    static byte[] unlock(String code, byte[] data) {
+        if (data == null || data.length < 32) return null;
+        try {
+            byte[] iv = java.util.Arrays.copyOfRange(data, 0, 16);
+            return cipher(Cipher.DECRYPT_MODE, code, iv).doFinal(data, 16, data.length - 16);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** Drops colour codes and control characters. */
     static String clean(String text) {
         String s = text.replaceAll("[\\u00a7\\p{Cntrl}]", "").trim();

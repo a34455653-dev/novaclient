@@ -165,6 +165,50 @@ public class Sync {
         });
     }
 
+    private static final String SHOT = "[screenshot] ";
+
+    static File received() {
+        return new File(Capes.folder(), "received");
+    }
+
+    /** Shrinks a screenshot, scrambles it with the group code and sends it to the chat. */
+    static void sendShot(final String to, final File file) {
+        if (code.isEmpty() || !enabled) {
+            show("\u00a7cTurn on sharing and set a group code in Skins & Sync first");
+            return;
+        }
+        final String group = code;
+        final String name = Minecraft.getMinecraft().getSession().getUsername();
+        show("\u00a77Sending screenshot...");
+        WORKER.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    byte[] small = Pictures.jpeg(file, 1280);
+                    String topic = "seclient-v1-g-" + group;
+                    String link = NET.upload(topic, ChatCode.lock(group, small), "shot.bin");
+                    NET.publish(topic, ChatCode.encode(group, new ChatCode.Line(name, to, SHOT + link)));
+                    show("\u00a77me" + (to.isEmpty() ? "" : " to " + to) + ":\u00a7r sent a screenshot");
+                } catch (Exception e) {
+                    show("\u00a7cCould not send it: " + e.getMessage());
+                }
+            }
+        });
+    }
+
+    /** Fetches a friend's screenshot and keeps it in seclient/received. */
+    private static void receiveShot(String from, String group, String link) {
+        try {
+            byte[] data = ChatCode.unlock(group, NET.download(link, 3000000));
+            if (!Pictures.isSmallJpeg(data)) throw new IOException("not a picture");
+            received().mkdirs();
+            Files.write(new File(received(), from + "-" + System.currentTimeMillis() + ".jpg").toPath(), data);
+            show("\u00a7b" + from + ":\u00a7r sent a screenshot. Press K, then Screenshots");
+        } catch (IOException e) {
+            show("\u00a7c" + from + " sent a screenshot that could not be loaded");
+        }
+    }
+
     static Look ownLook() {
         Look look = new Look(NovaClient.NAMES.length);
         for (int i = 0; i < look.on.length; i++) {
@@ -254,7 +298,11 @@ public class Sync {
                 // Old messages from before you joined are not repeated
                 if (!firstPoll && !said.from.equalsIgnoreCase(name)
                         && (said.to.isEmpty() || said.to.equalsIgnoreCase(name))) {
-                    show("\u00a7b" + said.from + (said.to.isEmpty() ? "" : " (to you)") + ":\u00a7r " + said.text);
+                    if (said.text.startsWith(SHOT)) {
+                        receiveShot(said.from, group, said.text.substring(SHOT.length()));
+                    } else {
+                        show("\u00a7b" + said.from + (said.to.isEmpty() ? "" : " (to you)") + ":\u00a7r " + said.text);
+                    }
                 }
                 continue;
             }

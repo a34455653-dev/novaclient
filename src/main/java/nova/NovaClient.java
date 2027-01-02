@@ -57,7 +57,9 @@ public class NovaClient {
             "Lightning Kill", "Soul Kill", "Confetti Kill",
             "Inferno Wings", "Seraph Wings", "Void Wings", "Blade Wings", "Slash Strike", "Impact Frames",
             "Thunder Jab", "Petal Cut", "Blade Storm", "Energy Burst", "Sakura Farewell", "Dark Vortex", "Oni Mask",
-            "Spirit Flames"};
+            "Spirit Flames", "Nine Tails", "Ninja Headband", "Kitsune Mask", "Great Cleaver", "Glowing Eyes",
+            "Sky Dragon", "Sword Fan", "Samurai Helmet", "Spirit Wolf", "Magic Seal", "Hero Scarf",
+            "Cursed Flames", "Manga Words", "Dragon Ascension", "Torii Gate"};
     static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
     static File gameDir;
@@ -156,6 +158,7 @@ public class NovaClient {
         MinecraftForge.EVENT_BUS.register(new Menus());
         Shop.load();
         Rewards rewards = new Rewards();
+        Rewards.instance = rewards;
         ClientRegistry.registerKeyBinding(rewards.chatKey);
         MinecraftForge.EVENT_BUS.register(rewards);
         // The dark red start screen is the new default; other themes stay in Settings

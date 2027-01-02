@@ -17,6 +17,10 @@ public class SeCommand extends CommandBase {
 
     @Override
     public void processCommand(ICommandSender sender, String[] args) {
+        if (args.length == 1 && args[0].equalsIgnoreCase("debug")) {
+            Rewards.instance.debug();
+            return;
+        }
         StringBuilder text = new StringBuilder();
         // "/se @Name hi" goes to one friend only
         String to = args.length > 1 && args[0].startsWith("@") ? args[0].substring(1) : "";

@@ -1,7 +1,6 @@
 package nova;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiIngame;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
@@ -17,9 +16,16 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
+import net.minecraft.scoreboard.Score;
+import net.minecraft.scoreboard.ScoreObjective;
+import net.minecraft.scoreboard.ScorePlayerTeam;
+import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.util.ChatComponentText;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,8 +40,8 @@ public class Rewards {
     static final int SOUL = 93;
     static final int CONFETTI = 94;
     /** Effects for hitting, and for killing; one of each can be on. */
-    static final int[] HITS = {RIPPLE, 99, 100, 101, 102};
-    static final int[] KILLS_FX = {LIGHTNING, SOUL, CONFETTI, 103, 104, 105, 106};
+    static final int[] HITS = {RIPPLE, 99, 100, 101, 102, 121};
+    static final int[] KILLS_FX = {LIGHTNING, SOUL, CONFETTI, 103, 104, 105, 106, 122, 123};
 
     static boolean contains(int[] group, int module) {
         for (int i : group) {
@@ -44,7 +50,7 @@ public class Rewards {
         return false;
     }
 
-    final KeyBinding chatKey = new KeyBinding("SEclient friend chat", Keyboard.KEY_Y, "SEclient");
+    final KeyBinding chatKey = new KeyBinding("Friends chat", Keyboard.KEY_K, "SEclient");
     private final Minecraft mc = Minecraft.getMinecraft();
 
     private static final class Effect {
@@ -65,12 +71,15 @@ public class Rewards {
     private final Map<Entity, Long> targets = new HashMap<Entity, Long>();
     private int ticks;
     private long lastWin;
+    private String lastTitle = "";
+    private final List<String> recent = new ArrayList<String>();
+    static Rewards instance;
     private String lastKill = "";
     private long lastKillAt;
 
     @SubscribeEvent
     public void onKey(InputEvent.KeyInputEvent event) {
-        if (chatKey.isPressed()) mc.displayGuiScreen(new GuiChat("/se "));
+        if (chatKey.isPressed()) mc.displayGuiScreen(new NovaFriends(null));
     }
 
     @SubscribeEvent
@@ -96,7 +105,10 @@ public class Rewards {
             return;
         }
         if (++ticks % 1200 == 0) Shop.count(Shop.MINUTES);
-        if (ticks % 10 == 0) checkTitle();
+        if (ticks % 10 == 0) {
+            checkTitle();
+            checkSidebar();
+        }
         long now = Minecraft.getSystemTime();
         for (Iterator<Map.Entry<Entity, Long>> it = targets.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Entity, Long> entry = it.next();
@@ -112,15 +124,68 @@ public class Rewards {
         }
     }
 
-    /** BedWars servers announce a win with a big title. */
-    private void checkTitle() {
-        try {
-            String title = ReflectionHelper.getPrivateValue(GuiIngame.class, mc.ingameGUI, "field_175201_x",
-                    "displayedTitle");
-            if (title != null && StringUtils.stripControlCodes(title).toUpperCase().contains("VICTORY")) win();
-        } catch (RuntimeException ignored) {
-            // Field not found: the chat check below still works
+    /** The big title and subtitle on screen. Found by type, so it works with any name mapping. */
+    private List<String> titles() {
+        List<String> out = new ArrayList<String>();
+        for (Field field : GuiIngame.class.getDeclaredFields()) {
+            if (field.getType() != String.class || Modifier.isStatic(field.getModifiers())) continue;
+            try {
+                field.setAccessible(true);
+                String text = (String) field.get(mc.ingameGUI);
+                if (text != null) out.add(StringUtils.stripControlCodes(text).trim());
+            } catch (IllegalAccessException ignored) {
+                // The other checks still work
+            }
         }
+        return out;
+    }
+
+    /** BedWars servers usually announce a win with a big title. */
+    private void checkTitle() {
+        for (String text : titles()) {
+            if (text.isEmpty()) continue;
+            lastTitle = text;
+            String upper = text.toUpperCase();
+            if (upper.contains("VICTORY") || upper.contains("YOU WIN") || upper.contains("YOU WON")
+                    || upper.matches("\\W*WINNERS?\\W*")) {
+                win();
+            }
+        }
+    }
+
+    private List<String> sidebar() {
+        List<String> out = new ArrayList<String>();
+        Scoreboard board = mc.theWorld.getScoreboard();
+        ScoreObjective objective = board.getObjectiveInDisplaySlot(1);
+        if (objective == null) return out;
+        out.add(StringUtils.stripControlCodes(objective.getDisplayName()));
+        for (Score score : board.getSortedScores(objective)) {
+            String name = score.getPlayerName();
+            ScorePlayerTeam team = board.getPlayersTeam(name);
+            out.add(StringUtils.stripControlCodes(ScorePlayerTeam.formatPlayerName(team, name)));
+        }
+        return out;
+    }
+
+    /** Also a win: a BedWars team list where every team but yours is crossed out. */
+    private void checkSidebar() {
+        List<String> lines = sidebar();
+        if (lines.isEmpty() || !lines.get(0).toUpperCase().replace(" ", "").contains("BEDWARS")) return;
+        boolean mine = false;
+        int others = 0;
+        int beaten = 0;
+        for (String line : lines) {
+            String upper = line.toUpperCase();
+            if (!upper.matches(".*\\b(RED|BLUE|GREEN|YELLOW|AQUA|WHITE|PINK|GRAY|GREY)\\b.*:.*")) continue;
+            boolean out = upper.matches(".*[\u2717\u2718\u2715\u2716\u274c].*") || upper.matches(".*:\\s*X\\b.*");
+            if (upper.contains("YOU")) {
+                mine = !out;
+            } else {
+                others++;
+                if (out) beaten++;
+            }
+        }
+        if (mine && others > 0 && beaten == others) win();
     }
 
     private void win() {
@@ -135,16 +200,41 @@ public class Rewards {
     public void onChat(ClientChatReceivedEvent event) {
         if (mc.thePlayer == null || event.type == 2) return;
         String text = StringUtils.stripControlCodes(event.message.getUnformattedText()).trim();
-        // Lines with a colon are players talking, not the server announcing
-        if (text.contains(":") || text.startsWith("[SE")) return;
-        if (text.equalsIgnoreCase("VICTORY!") || text.equalsIgnoreCase("You won!")) win();
+        if (text.startsWith("[SE")) return;
         String name = mc.thePlayer.getName();
+        String lower = text.toLowerCase();
+        // A list of winners with your name in it
+        if (lower.matches("(winners?|winning team)\\b.*") && lower.contains(name.toLowerCase())) win();
+        // Lines with a colon are players talking, not the server announcing
+        if (text.contains(":")) return;
+        if (!text.isEmpty()) {
+            recent.add(text);
+            if (recent.size() > 8) recent.remove(0);
+        }
+        if (lower.matches("\\W*(victory|you win|you won|your team (has )?won)\\b.*")
+                || lower.matches("\\+.*\\((win|victory)\\)")) win();
         if (!text.matches(".*\\bby " + name + "\\b.*") || text.startsWith(name)) return;
         long now = Minecraft.getSystemTime();
         if (text.equals(lastKill) && now - lastKillAt < 3000) return;
         lastKill = text;
         lastKillAt = now;
         Shop.count(Shop.KILLS);
+    }
+
+    /** "/se debug": shows what the server displayed, to fix a quest that does not count. */
+    void debug() {
+        if (mc.thePlayer == null) return;
+        List<String> out = new ArrayList<String>();
+        out.add("Last title: " + lastTitle);
+        for (String line : sidebar()) out.add("Side: " + line);
+        for (String line : recent) out.add("Chat: " + line);
+        StringBuilder all = new StringBuilder();
+        for (String line : out) {
+            mc.thePlayer.addChatMessage(new ChatComponentText("\u00a77" + line));
+            all.append(line).append('\n');
+        }
+        net.minecraft.client.gui.GuiScreen.setClipboardString(all.toString());
+        mc.thePlayer.addChatMessage(new ChatComponentText("\u00a7d[SEclient]\u00a7r Copied: you can paste it."));
     }
 
     @SubscribeEvent
@@ -183,7 +273,10 @@ public class Rewards {
             else if (e.kind == 103) bladeStorm(life, Style.rgb(103, 0xFF3048), e.born);
             else if (e.kind == 104) energyBurst(life, Style.rgb(104, 0x40C8FF));
             else if (e.kind == 105) sakura(life, Style.rgb(105, 0xFF8CC0));
-            else vortex(life, Style.rgb(106, 0x9A30E0));
+            else if (e.kind == 106) vortex(life, Style.rgb(106, 0x9A30E0));
+            else if (e.kind == 121) words(life, Style.rgb(121, 0xFFD020), e.born);
+            else if (e.kind == 122) ascension(life, Style.rgb(122, 0x30D8A0));
+            else torii(life, Style.rgb(123, 0xE0301E));
             GlStateManager.popMatrix();
         }
         GL11.glLineWidth(1F);
@@ -435,6 +528,81 @@ public class Rewards {
         }
         GlStateManager.popMatrix();
         flatRing(-0.95, size * 1.6, 0.4, color, alpha);
+    }
+
+    /** A comic burst with a shouted word. */
+    private void words(float life, int color, long seed) {
+        String[] shouts = {"BAM!", "POW!", "WHAM!", "SMASH!", "KRAK!"};
+        String word = shouts[(int) (seed % shouts.length)];
+        faceCamera();
+        GlStateManager.translate((seed % 3 - 1) * 0.35, 0.35, 0);
+        float pop = Math.min(1F, life * 4);
+        float alpha = life < 0.6F ? 1F : (1 - life) / 0.4F;
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        spikes(14, 0.18 * pop, 0.75 * pop, 0.24, 0xFFFFFF, alpha, seed);
+        spikes(14, 0.14 * pop, 0.55 * pop, 0.22, color, alpha, seed);
+        GlStateManager.enableTexture2D();
+        GlStateManager.scale(-0.022F * pop, -0.022F * pop, 0.022F);
+        int a = Math.max(5, (int) (alpha * 255));
+        int x = -mc.fontRendererObj.getStringWidth(word) / 2;
+        GlStateManager.enableAlpha();
+        mc.fontRendererObj.drawString(word, x + 1, -3, a << 24);
+        mc.fontRendererObj.drawString(word, x, -4, a << 24 | 0xD01010);
+        GlStateManager.disableAlpha();
+        GlStateManager.disableTexture2D();
+        GlStateManager.tryBlendFuncSeparate(770, 1, 1, 0);
+    }
+
+    private void ascension(float life, int color) {
+        float alpha = life < 0.7F ? 1F : (1 - life) / 0.3F;
+        flatRing(0.05, life * 2, 0.7, color, 1 - life);
+        for (int i = 34; i >= 0; i--) {
+            double y = life * 8 - i * 0.14;
+            if (y < 0) continue;
+            double a = y * 2.2;
+            double r = 0.65;
+            double size = i == 0 ? 0.3 : 0.22 * (1 - i / 42.0);
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(Math.cos(a) * r, y, Math.sin(a) * r);
+            sphere(size, i % 3 == 0 ? 0xFFE27A : color, alpha * 0.55F);
+            if (i == 0) {
+                faceCamera();
+                glow(0.7, color, alpha * 0.7F);
+                cut(-0.25, 0.25, 2.2, 0.8, 0.03, 0.5F, 0xFFE27A);
+                cut(0.25, 0.25, 0.95, 0.8, 0.03, 0.5F, 0xFFE27A);
+            }
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private void box(double x1, double y1, double x2, double y2, int color, float alpha) {
+        WorldRenderer wr = begin(GL11.GL_QUADS);
+        point(wr, x1, y1, 0, color, alpha);
+        point(wr, x2, y1, 0, color, alpha);
+        point(wr, x2, y2, 0, color, alpha);
+        point(wr, x1, y2, 0, color, alpha);
+        Tessellator.getInstance().draw();
+    }
+
+    private void torii(float life, int color) {
+        float alpha = life < 0.75F ? Math.min(1F, life * 5) : (1 - life) * 4;
+        flatRing(0.05, 0.4 + life * 1.6, 0.6, 0xFFD27A, 1 - life);
+        GlStateManager.rotate(-mc.getRenderManager().playerViewY, 0F, 1F, 0F);
+        double drop = Math.max(0, 0.25 - life) * 8;
+        GlStateManager.translate(0, drop, 0);
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        for (int side = -1; side <= 1; side += 2) {
+            box(side * 0.85 - 0.1, 0, side * 0.85 + 0.1, 2.5, color, alpha);
+            box(side * 0.85 - 0.14, 0, side * 0.85 + 0.14, 0.18, 0x201010, alpha);
+        }
+        box(-1.15, 1.95, 1.15, 2.12, color, alpha);
+        box(-1.35, 2.42, 1.35, 2.62, color, alpha);
+        box(-1.42, 2.62, 1.42, 2.74, 0x201010, alpha);
+        box(-0.09, 2.12, 0.09, 2.42, color, alpha);
+        GlStateManager.tryBlendFuncSeparate(770, 1, 1, 0);
+        GlStateManager.translate(0, 1.1, 0);
+        glow(1.1 + life, 0xFFE8B0, alpha * 0.45F);
+        spikes(16, 0.2, 2.2, 0.03, 0xFFE8B0, alpha * 0.5F, 7L);
     }
 
     /** Hexagons of bent space spreading from the point of impact, facing the camera. */

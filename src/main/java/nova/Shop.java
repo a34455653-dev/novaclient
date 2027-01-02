@@ -58,7 +58,7 @@ final class Shop {
     static final Quest[] QUESTS = {
             new Quest("Play for 10 minutes", MINUTES, 10, 100), new Quest("Play for 30 minutes", MINUTES, 30, 200),
             new Quest("Play for 1 hour", MINUTES, 60, 350), new Quest("Win 1 BedWars game", WINS, 1, 150),
-            new Quest("Win 5 BedWars games", WINS, 5, 500), new Quest("Win 10 BedWars games", WINS, 10, 1200),
+            new Quest("Win 5 BedWars games", WINS, 5, 500), new Quest("Win 25 BedWars games", WINS, 25, 2500),
             new Quest("Get 10 kills", KILLS, 10, 150), new Quest("Get 25 kills", KILLS, 25, 400)};
 
     static final List<Item> ITEMS = new ArrayList<Item>();
@@ -98,6 +98,11 @@ final class Shop {
         for (int[] m : modules) ITEMS.add(new Item(m[0], -1, m[1], 0));
         int[][] capes = {{17, 1}, {18, 1}, {16, 2}, {21, 2}, {19, 3}, {20, 3}, {22, 4}, {23, 4}};
         for (int[] c : capes) ITEMS.add(new Item(-1, c[0], c[1], 0));
+        int[][] anime = {{110, 0}, {119, 0}, {121, 0}, {111, 1}, {113, 1}, {112, 2}, {116, 2}, {117, 2},
+                {109, 3}, {115, 3}, {118, 3}, {120, 3}, {123, 3}, {114, 4}, {122, 4}};
+        for (int[] m : anime) ITEMS.add(new Item(m[0], -1, m[1], 0));
+        int[][] animeCapes = {{26, 0}, {24, 1}, {25, 1}, {27, 2}};
+        for (int[] c : animeCapes) ITEMS.add(new Item(-1, c[0], c[1], 0));
     }
 
     private static void sell(int module, int rarity, int price) {
@@ -179,27 +184,47 @@ final class Shop {
         return true;
     }
 
-    /** Takes the fee and picks a prize; duplicates give coins back. Null if there are not enough coins. */
+    /** Takes the fee and gives something new. Null if there are not enough coins or nothing is left. */
     static Item spin() {
         if (coins() < SPIN_COST) return null;
         addCoins(-SPIN_COST);
-        int roll = RANDOM.nextInt(100);
+        int[] chances = chances();
+        int total = 0;
+        for (int c : chances) total += c;
+        if (total == 0) return null;
+        addCoins(-SPIN_COST);
+        int roll = RANDOM.nextInt(total);
         int rarity = 0;
-        while (roll >= WEIGHTS[rarity]) roll -= WEIGHTS[rarity++];
-        List<Item> pool = new ArrayList<Item>();
-        for (Item item : ITEMS) {
-            // Bought-only items above common stay out of the wheel
-            if (item.rarity == rarity && (item.price == 0 || rarity == 0)) pool.add(item);
-        }
+        while (roll >= chances[rarity]) roll -= chances[rarity++];
+        List<Item> pool = pool(rarity);
         Item won = pool.get(RANDOM.nextInt(pool.size()));
-        if (owns(won)) addCoins(refund(won));
-        else owned.add(won.key());
+        owned.add(won.key());
         save();
         return won;
     }
 
-    static int refund(Item item) {
-        return new int[]{75, 100, 150, 250, 500}[item.rarity];
+    /** What the wheel can still give of one rarity: only things you do not have. */
+    private static List<Item> pool(int rarity) {
+        List<Item> pool = new ArrayList<Item>();
+        for (Item item : ITEMS) {
+            // Bought-only items above common stay out of the wheel
+            if (item.rarity == rarity && (item.price == 0 || rarity == 0) && !owns(item)) pool.add(item);
+        }
+        return pool;
+    }
+
+    /** Weight of each rarity; a rarity you have completed drops out, so there are never duplicates. */
+    static int[] chances() {
+        int[] out = new int[WEIGHTS.length];
+        for (int i = 0; i < WEIGHTS.length; i++) out[i] = pool(i).isEmpty() ? 0 : WEIGHTS[i];
+        return out;
+    }
+
+    static boolean wheelComplete() {
+        for (int c : chances()) {
+            if (c > 0) return false;
+        }
+        return true;
     }
 
     /** Quests start again each day. */
@@ -207,8 +232,14 @@ final class Shop {
         String day = new SimpleDateFormat("yyyy-MM-dd").format(new Date());
         if (!NovaClient.config.get("shop", "Day", "").getString().equals(day)) {
             NovaClient.config.get("shop", "Day", "").set(day);
-            for (String stat : STATS) NovaClient.config.get("shop", stat, 0).set(0);
-            NovaClient.config.get("shop", "Done", new String[0]).set(new String[0]);
+            // BedWars wins carry on over days; the other quests start again
+            NovaClient.config.get("shop", STATS[MINUTES], 0).set(0);
+            NovaClient.config.get("shop", STATS[KILLS], 0).set(0);
+            List<String> kept = new ArrayList<String>();
+            for (String s : NovaClient.config.get("shop", "Done", new String[0]).getStringList()) {
+                if (s.contains("BedWars")) kept.add(s);
+            }
+            NovaClient.config.get("shop", "Done", new String[0]).set(kept.toArray(new String[0]));
         }
         return day;
     }
@@ -232,6 +263,13 @@ final class Shop {
             if (mc.thePlayer != null) {
                 mc.thePlayer.addChatMessage(new ChatComponentText("\u00a7d[SEclient]\u00a7r Quest done: "
                         + quest.name + " \u00a7e+" + quest.reward + " coins"));
+            }
+        }
+        // After the biggest win quest the three win quests start over
+        if (stat == WINS && value >= 25) {
+            NovaClient.config.get("shop", STATS[WINS], 0).set(0);
+            for (Quest quest : QUESTS) {
+                if (quest.stat == WINS) done.remove(quest.name);
             }
         }
         NovaClient.config.get("shop", "Done", new String[0]).set(done.toArray(new String[0]));

@@ -15,7 +15,9 @@ final class Capes {
     static final String[] STYLES = {"Rainbow", "Galaxy", "Fire", "Matrix", "Ocean", "Lava", "Moon Logo", "Aurora", "Storm", "Starfall", "Sunset", "Custom",
             "Lo-fi Night", "Lavender Clouds", "Koi Pond", "Rainy Window",
             "Blood Moon", "Dragon Scales", "Cherry Blossom", "Black Flame", "Neon Grid", "Crystal Ice", "Royal Gold",
-            "Nebula", "Great Wave", "Torii Sunset", "Manga Panels", "Moonlit Blade"};
+            "Nebula", "Great Wave", "Torii Sunset", "Manga Panels", "Moonlit Blade",
+            "Northern Sky", "Candy Swirl", "Circuit Board", "Solar Flare", "Deep Sea", "Tiger Stripe", "Heartbeat",
+            "Vaporwave"};
     static final int CUSTOM = 11;
     private static ResourceLocation custom;
     private static int frames = 1;
@@ -279,6 +281,66 @@ final class Capes {
                 out = blend(out, 0xFFF0C8, soft(ring));
                 float star = (float) Math.hypot(x - 7.5, y - 3);
                 return blend(out, 0xFFF2CC, soft(star - 0.5F) * (0.6F + 0.4F * (float) Math.sin(time * 3)));
+            }
+            case 28: {
+                int out = blend(0x04081C, 0x0C1C3A, v);
+                for (int i = 0; i < 3; i++) {
+                    float at = 3 + i * 3 + (float) Math.sin(x * 0.6 + time * (0.8 + i * 0.3) + i * 2) * 1.6F;
+                    float glow = Math.max(0F, 1F - Math.abs(y - at) / 2.2F);
+                    out = blend(out, i == 1 ? 0x8A5CFF : 0x30F0A0, glow * glow * 0.85F);
+                }
+                return noise > 0.95F && x % 1F < 0.4F && y % 1F < 0.4F ? 0xFFFFFF : out;
+            }
+            case 29: {
+                float turn = (float) (Math.atan2(y - 8, x - 5) * 3 / Math.PI + Math.hypot(x - 5, y - 8) * 0.45 - time);
+                float part = (turn % 2F + 2F) % 2F;
+                return part < 1 ? blend(0xFF5FA8, 0xFFB0D8, part) : blend(0xFFF2F8, 0x7FE8E0, part - 1);
+            }
+            case 30: {
+                int out = blend(0x03180E, 0x0A2A1A, v);
+                boolean trace = Math.abs(x % 2.5F - 1.2F) < 0.18F || (Math.abs(y % 3F - 1.5F) < 0.18F && noise > 0.35F);
+                if (!trace) return out;
+                float pulse = ((y - time * 5 + (int) x * 2.7F) % 8F + 8F) % 8F;
+                return pulse < 1.5F ? 0xB0FFD8 : 0x1C8A52;
+            }
+            case 31: {
+                float d = (float) Math.hypot(x - 5, y - 8);
+                double angle = Math.atan2(y - 8, x - 5);
+                float ray = (float) (Math.sin(angle * 9 + time * 2) * 0.8 + Math.sin(angle * 5 - time * 3) * 0.6);
+                float heat = Math.max(0F, Math.min(1F, 1.25F - (d - ray) / 5F));
+                return heat > 0.75F ? blend(0xFFB020, 0xFFF8D0, (heat - 0.75F) * 4)
+                        : blend(0x180400, 0xFFB020, heat / 0.75F);
+            }
+            case 32: {
+                int out = blend(0x1A6AA0, 0x010818, v);
+                float beam = (float) Math.sin(x * 1.1 + y * 0.35 + Math.sin(time * 0.7) * 2);
+                out = blend(out, 0x6AD8F0, Math.max(0F, beam - 0.6F) * (1F - v));
+                float bubble = ((y + time * 2 + (int) x * 5.3F) % 9F + 9F) % 9F;
+                if (bubble < 0.7F && (int) x % 3 == 1) out = blend(out, 0xE0FBFF, 0.8F);
+                return out;
+            }
+            case 33: {
+                float band = y * 0.75F + (float) Math.sin(x * 1.3) * 0.9F + Math.abs(x - 5) * 0.35F;
+                float part = ((band - time * 0.4F) % 2F + 2F) % 2F;
+                return part < 0.55F ? 0x180C06 : blend(0xFF9A20, 0xD85A08, v);
+            }
+            case 34: {
+                int out = 0x0A0208;
+                float s = ((x - time * 5) % 12F + 12F) % 12F;
+                float beat = s < 1 ? -s : s < 2 ? -1 + (s - 1) * 4 : s < 3 ? 3 - (s - 2) * 3 : 0;
+                float d = Math.abs(y - 8 + beat * 1.8F);
+                return blend(out, 0xFF2A5A, Math.max(0F, 1F - d / 1.6F));
+            }
+            case 35: {
+                if (y < 9) {
+                    int sky = blend(0x2A0A5A, 0xFF6AB0, y / 9F);
+                    boolean cut = y > 5 && (y * 1.6F + time) % 2F < 0.6F;
+                    return Math.hypot(x - 5, y - 5.5) < 2.8 && !cut ? 0xFFD86A : sky;
+                }
+                float depth = (y - 8.6F) / 7F;
+                boolean grid = (1F / (depth + 0.15F) + time * 2) % 1F < 0.2F
+                        || Math.abs((x - 5) / (0.5F + depth * 2F) % 1F) < 0.13F;
+                return grid ? 0x3AF0E0 : 0x16063A;
             }
             default:
                 return 0xFFFFFF;

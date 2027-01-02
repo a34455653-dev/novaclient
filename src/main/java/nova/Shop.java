@@ -103,6 +103,10 @@ final class Shop {
         for (int[] m : anime) ITEMS.add(new Item(m[0], -1, m[1], 0));
         int[][] animeCapes = {{26, 0}, {24, 1}, {25, 1}, {27, 2}};
         for (int[] c : animeCapes) ITEMS.add(new Item(-1, c[0], c[1], 0));
+        int[][] newest = {{138, 1}, {139, 2}, {141, 3}, {140, 4}};
+        for (int[] m : newest) ITEMS.add(new Item(m[0], -1, m[1], 0));
+        int[][] newCapes = {{29, 0}, {33, 0}, {30, 1}, {32, 1}, {34, 2}, {35, 2}, {28, 3}, {31, 4}};
+        for (int[] c : newCapes) ITEMS.add(new Item(-1, c[0], c[1], 0));
     }
 
     private static void sell(int module, int rarity, int price) {
@@ -202,6 +206,12 @@ final class Shop {
     static Item spin() {
         if (coins() < SPIN_COST) return null;
         int[] chances = chances();
+        // Pity: a long run without a good prize guarantees one
+        if (mythicIn() <= 1 && chances[4] > 0) {
+            chances[0] = chances[1] = chances[2] = chances[3] = 0;
+        } else if (legendaryIn() <= 1 && chances[3] + chances[4] > 0) {
+            chances[0] = chances[1] = chances[2] = 0;
+        }
         int total = 0;
         for (int c : chances) total += c;
         if (total == 0) return null;
@@ -212,8 +222,26 @@ final class Shop {
         List<Item> pool = pool(rarity);
         Item won = pool.get(RANDOM.nextInt(pool.size()));
         owned.add(won.key());
+        NovaClient.config.get("shop", "Since legendary", 0).set(rarity >= 3 ? 0 : since("Since legendary") + 1);
+        NovaClient.config.get("shop", "Since mythic", 0).set(rarity == 4 ? 0 : since("Since mythic") + 1);
         save();
         return won;
+    }
+
+    static final int LEGENDARY_PITY = 10;
+    static final int MYTHIC_PITY = 40;
+
+    private static int since(String key) {
+        return NovaClient.config.get("shop", key, 0).getInt();
+    }
+
+    /** Spins left until a Legendary or better is certain. */
+    static int legendaryIn() {
+        return Math.max(1, LEGENDARY_PITY - since("Since legendary"));
+    }
+
+    static int mythicIn() {
+        return Math.max(1, MYTHIC_PITY - since("Since mythic"));
     }
 
     /** What the wheel can still give of one rarity: only things you do not have. */

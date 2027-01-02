@@ -61,7 +61,8 @@ public class NovaClient {
             "Sky Dragon", "Sword Fan", "Samurai Helmet", "Spirit Wolf", "Magic Seal", "Hero Scarf",
             "Cursed Flames", "Manga Words", "Dragon Ascension", "Torii Gate",
             "Bossbar", "Pack Display", "Auto GG", "Auto Text", "Auto Friend", "Compact Chat", "Damage Tint",
-            "Clean Debug Screen", "Discord Status", "Emotes", "Hitboxes", "Input Fix", "2D Items", "Item Physics"};
+            "Clean Debug Screen", "Discord Status", "Emotes", "Hitboxes", "Input Fix", "2D Items", "Item Physics",
+            "Bubble Aura", "Butterfly Swarm", "Meteor Shower", "Angel Feathers"};
     static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
     static File gameDir;

@@ -77,6 +77,8 @@ public class Cosmetics {
     }
 
     private final java.util.Map<Object, Motion> motions = new java.util.WeakHashMap<Object, Motion>();
+    private double[][] capeAt = new double[0][];
+    private int[] capeShade = new int[0];
     private float flow;
     private float mult = 1F;
     private float armRight;
@@ -181,6 +183,10 @@ public class Cosmetics {
         if (on[83]) part(83, 0, 0, t -> shadowAura(t));
         if (on[84]) part(84, 0, 0, t -> rainbowAura(t));
         if (on[85]) part(85, 0, 0, t -> sakuraAura(t));
+        if (on[138]) part(138, 1.0, 0, t -> bubbles(t));
+        if (on[139]) part(139, 1.1, 0, t -> swarm(t));
+        if (on[140]) part(140, 1.6, 0, t -> meteors(t));
+        if (on[141]) part(141, 1.0, 0, t -> feathers(t));
 
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.color(1F, 1F, 1F, 1F);
@@ -652,6 +658,86 @@ public class Cosmetics {
 
     private static Cosmetics current;
 
+    private void bubbles(float time) {
+        for (int i = 0; i < 14; i++) {
+            float rise = (time * (0.22F + i % 3 * 0.06F) + i * 0.173F) % 1F;
+            double a = i * 2.4 + Math.sin(time + i) * 0.4;
+            double x = Math.cos(a) * 0.65;
+            double z = Math.sin(a) * 0.65;
+            double y = rise * 2.1;
+            double r = 0.04 + (i % 4) * 0.014;
+            int fade = (int) (200 * Math.sin(rise * Math.PI));
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+            point(wr, x, y, z, 0xBFEFFF, fade / 5);
+            for (int k = 0; k <= 10; k++) {
+                double b = k * Math.PI / 5;
+                point(wr, x + Math.cos(b) * r * Math.sin(a), y + Math.sin(b) * r, z - Math.cos(b) * r * Math.cos(a),
+                        0x8FD8FF, fade);
+            }
+            end();
+        }
+    }
+
+    private void swarm(float time) {
+        int[] colors = {0xFF8CD8, 0x8CC8FF, 0xFFD060, 0xB58CFF};
+        for (int i = 0; i < 8; i++) {
+            double a = time * (0.7 + i % 3 * 0.2) + i * 0.8;
+            double r = 0.6 + 0.18 * Math.sin(time * 1.3 + i * 2);
+            double x = Math.cos(a) * r;
+            double z = Math.sin(a) * r;
+            double y = 0.4 + (i * 0.23) % 1.7 + Math.sin(time * 2 + i) * 0.1;
+            double flap = Math.abs(Math.sin(time * 11 + i)) * 0.07 + 0.015;
+            WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+            for (int side = -1; side <= 1; side += 2) {
+                double wx = Math.cos(a) * side * flap;
+                double wz = Math.sin(a) * side * flap;
+                point(wr, x, y, z, 0xFFFFFF, 240);
+                point(wr, x + wx, y + 0.08, z + wz, colors[i % 4], 230);
+                point(wr, x + wx, y - 0.04, z + wz, colors[i % 4], 190);
+            }
+            end();
+        }
+    }
+
+    private void meteors(float time) {
+        for (int i = 0; i < 9; i++) {
+            float fall = (time * 0.55F + i * 0.31F) % 1F;
+            double a = i * 2.4;
+            double x = Math.cos(a) * 0.8 - fall * 0.35 + 0.18;
+            double z = Math.sin(a) * 0.8;
+            double y = 2.6 - fall * 2.6;
+            int fade = (int) (240 * Math.sin(fall * Math.PI));
+            WorldRenderer wr = begin(GL11.GL_TRIANGLES);
+            point(wr, x - 0.035, y, z, 0xFFF0C0, fade);
+            point(wr, x + 0.035, y, z, 0xFFA030, fade);
+            point(wr, x + 0.09, y + 0.38, z, 0xFF3010, 0);
+            point(wr, x - 0.035, y, z, 0xFFF0C0, fade);
+            point(wr, x + 0.035, y, z, 0xFFA030, fade);
+            point(wr, x, y - 0.05, z, 0xFFFFFF, fade);
+            end();
+        }
+    }
+
+    private void feathers(float time) {
+        for (int i = 0; i < 12; i++) {
+            float fall = (time * 0.18F + i * 0.217F) % 1F;
+            double a = i * 2.4 + time * 0.35;
+            double x = Math.cos(a) * 0.7 + Math.sin(time * 2 + i) * 0.1;
+            double z = Math.sin(a) * 0.7;
+            double y = 2.2 - fall * 2.2;
+            double tilt = Math.sin(time * 2.4 + i) * 0.9;
+            double dx = Math.cos(tilt) * 0.11;
+            double dy = Math.sin(tilt) * 0.11;
+            int fade = (int) (235 * Math.sin(fall * Math.PI));
+            WorldRenderer wr = begin(GL11.GL_TRIANGLE_FAN);
+            point(wr, x - dx, y - dy, z, 0xFFFFFF, fade);
+            point(wr, x - dy * 0.3, y + dx * 0.3, z, 0xF4F4FF, fade);
+            point(wr, x + dx, y + dy, z, 0xC8D8FF, fade);
+            point(wr, x + dy * 0.3, y - dx * 0.3, z, 0xF4F4FF, fade);
+            end();
+        }
+    }
+
     private void butterfly(float time, float speed) {
         float flap = (float) Math.sin(time * 4F);
         for (int side = -1; side <= 1; side += 2) {
@@ -1013,28 +1099,48 @@ public class Cosmetics {
         }
         int frames = capeFrames;
         int frame = (int) (time * 10) % frames;
-        final int across = coarse ? 20 : 30;
+        // Each corner is worked out once and shared by the squares round it
+        final int across = coarse ? 14 : 20;
         final int down = across * 8 / 5;
+        int points = (across + 1) * (down + 1);
+        if (capeAt.length < points) {
+            capeAt = new double[points][3];
+            capeShade = new int[points];
+        }
+        float wavy = moving();
+        for (int row = 0; row <= down; row++) {
+            for (int col = 0; col <= across; col++) {
+                int i = row * (across + 1) + col;
+                double cx = col * 10.0 / across;
+                double cy = row * 16.0 / down;
+                double f = cy / 16.0;
+                double phase = wavy * 3 - f * 5 + cx * 0.15;
+                double wave = Math.sin(phase) * 0.06 * f + Math.sin(wavy * 2 + cx * 1.3) * 0.012 * f;
+                capeAt[i][0] = 0.28 - cx * 0.056;
+                capeAt[i][1] = 1.39 - f * 0.95 + f * f * speed * 0.3;
+                capeAt[i][2] = -0.15 - f * (0.1 + speed * 0.55) + wave;
+                if (texture == null) {
+                    int color = Capes.color(image ? 0 : capeStyle, (float) Math.min(cx, 9.99),
+                            (float) Math.min(cy, 15.99), time);
+                    // Folds catch the light, and a darker hem frames the cloth
+                    double shade = 0.86 + 0.18 * Math.cos(phase + cx * 0.5);
+                    if (col == 0 || col == across || row == down) shade *= 0.55;
+                    capeShade[i] = shaded(color, shade);
+                }
+            }
+        }
         for (int row = 0; row < down; row++) {
             for (int col = 0; col < across; col++) {
                 for (int corner = 0; corner < 4; corner++) {
-                    double cx = (col + (corner == 1 || corner == 2 ? 1 : 0)) * 10.0 / across;
-                    double cy = (row + (corner >= 2 ? 1 : 0)) * 16.0 / down;
-                    double f = cy / 16.0;
-                    double phase = moving() * 3 - f * 5 + cx * 0.15;
-                    double wave = Math.sin(phase) * 0.06 * f + Math.sin(moving() * 2 + cx * 1.3) * 0.012 * f;
-                    double x = 0.28 - cx * 0.056;
-                    double y = 1.39 - f * 0.95 + f * f * speed * 0.3;
-                    double z = -0.15 - f * (0.1 + speed * 0.55) + wave;
+                    int c = col + (corner == 1 || corner == 2 ? 1 : 0);
+                    int r = row + (corner >= 2 ? 1 : 0);
+                    int i = r * (across + 1) + c;
+                    double[] p = capeAt[i];
                     if (texture != null) {
-                        wr.pos(x, y, z).tex(cx / 10.0, (frame + f) / frames).endVertex();
+                        wr.pos(p[0], p[1], p[2]).tex(c / (double) across, (frame + r / (double) down) / frames)
+                                .endVertex();
                     } else {
-                        int color = Capes.color(image ? 0 : capeStyle, (float) Math.min(cx, 9.99),
-                                (float) Math.min(cy, 15.99), time);
-                        // Folds catch the light, and a stitched border frames the cloth
-                        double shade = 0.86 + 0.18 * Math.cos(phase + cx * 0.5);
-                        if (col == 0 || col == across - 1 || row == down - 1) shade *= 0.55;
-                        point(wr, x, y, z, shaded(color, shade), 250);
+                        point(wr, p[0], p[1], p[2], capeShade[i], 250);
                     }
                 }
             }

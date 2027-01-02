@@ -66,6 +66,8 @@ public class Sync {
     // Only the worker thread touches these
     private String since = "all";
     private boolean firstPoll = true;
+    private String chatGroup = "";
+    private final java.util.Set<String> heard = new java.util.HashSet<String>();
     private String sent = "";
     private long sentAt;
     private long uploadedAt;
@@ -172,6 +174,12 @@ public class Sync {
         return new File(Capes.folder(), "received");
     }
 
+    /** Screenshots that arrived and have not been looked at. */
+    static volatile int unseenShots;
+    /** Chat lines that stand for a screenshot, so a click can open it. */
+    static final Map<String, File> shotLines = new ConcurrentHashMap<String, File>();
+    private static int shotNumber;
+
     /** Shrinks a screenshot, scrambles it with the group code and sends it to the chat. */
     static void sendShot(final String to, final File file) {
         if (code.isEmpty() || !enabled) {
@@ -179,34 +187,57 @@ public class Sync {
             return;
         }
         final String group = code;
-        final String name = Minecraft.getMinecraft().getSession().getUsername();
+        final String name = Minecraft.getMinecraft().thePlayer != null
+                ? Minecraft.getMinecraft().thePlayer.getName() : Minecraft.getMinecraft().getSession().getUsername();
         show("\u00a77Sending screenshot...");
         WORKER.execute(new Runnable() {
             @Override
             public void run() {
-                try {
-                    byte[] small = Pictures.jpeg(file, 1280);
-                    String topic = "seclient-v1-g-" + group;
-                    String link = NET.upload(topic, ChatCode.lock(group, small), "shot.bin");
-                    NET.publish(topic, ChatCode.encode(group, new ChatCode.Line(name, to, SHOT + link)));
-                    show("\u00a77me" + (to.isEmpty() ? "" : " to " + to) + ":\u00a7r sent a screenshot");
-                } catch (Exception e) {
-                    show("\u00a7cCould not send it: " + e.getMessage());
+                String why = "";
+                // A smaller copy is tried if the first one is refused
+                for (int width : new int[]{1280, 800}) {
+                    try {
+                        byte[] small = Pictures.jpeg(file, width);
+                        String topic = "seclient-v1-g-" + group;
+                        String link = NET.upload(topic, ChatCode.lock(group, small), "shot.bin");
+                        NET.publish(topic, ChatCode.encode(group, new ChatCode.Line(name, to, SHOT + link)));
+                        shotLine("\u00a77me" + (to.isEmpty() ? "" : " to " + to) + ":\u00a7r sent a screenshot", file);
+                        return;
+                    } catch (Exception e) {
+                        why = e.getMessage();
+                    }
                 }
+                show("\u00a7cCould not send it: " + why);
             }
         });
     }
 
+    private static void shotLine(final String line, File file) {
+        String numbered = line + " (#" + (++shotNumber) + ")";
+        shotLines.put(numbered, file);
+        show(numbered);
+    }
+
     /** Fetches a friend's screenshot and keeps it in seclient/received. */
-    private static void receiveShot(String from, String group, String link) {
+    private static void receiveShot(String from, String group, String link, String id, boolean old) {
+        File list = new File(received(), "seen.txt");
         try {
+            if (list.isFile() && Files.readAllLines(list.toPath(), java.nio.charset.Charset.forName("UTF-8")).contains(id)) {
+                return;
+            }
             byte[] data = ChatCode.unlock(group, NET.download(link, 3000000));
+            if (data == null) throw new IOException("wrong group code");
             if (!Pictures.isSmallJpeg(data)) throw new IOException("not a picture");
             received().mkdirs();
-            Files.write(new File(received(), from + "-" + System.currentTimeMillis() + ".jpg").toPath(), data);
-            show("\u00a7b" + from + ":\u00a7r sent a screenshot. Press K, then Screenshots");
+            File file = new File(received(), from + "-" + System.currentTimeMillis() + ".jpg");
+            Files.write(file.toPath(), data);
+            Files.write(list.toPath(), (id + "\n").getBytes("UTF-8"), java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.APPEND);
+            unseenShots++;
+            shotLine("\u00a7b" + from + ":\u00a7r sent a screenshot. Press K to see it", file);
         } catch (IOException e) {
-            show("\u00a7c" + from + " sent a screenshot that could not be loaded");
+            // Pictures only stay on the relay for a few hours, so old ones fail quietly
+            if (!old) show("\u00a7c" + from + "'s screenshot could not be loaded: " + e.getMessage());
         }
     }
 
@@ -227,9 +258,11 @@ public class Sync {
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent event) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (event.phase != TickEvent.Phase.END || mc.theWorld == null || mc.thePlayer == null
-                || mc.getNetHandler() == null) return;
-        applySkins(mc);
+        if (event.phase != TickEvent.Phase.END) return;
+        boolean inWorld = mc.theWorld != null && mc.thePlayer != null && mc.getNetHandler() != null;
+        if (inWorld) applySkins(mc);
+        // In the menus only a group has anything to fetch
+        else if (code.isEmpty()) return;
         long now = System.currentTimeMillis();
         if (!enabled || busy || now < nextRun) return;
         // Chat should feel quick, so look more often when there is a group to chat with
@@ -238,7 +271,7 @@ public class Sync {
         final boolean fresh = reset;
         reset = false;
         final Look mine = ownLook();
-        final String name = mc.thePlayer.getName();
+        final String name = inWorld ? mc.thePlayer.getName() : mc.getSession().getUsername();
         final String group = code;
         final String topic = "seclient-v1-" + (group.isEmpty() ? "public" : "g-" + group);
         final byte[] skin = skinBytes;
@@ -251,6 +284,8 @@ public class Sync {
                     status = "Connected";
                 } catch (Exception e) {
                     status = "Error: " + e.getClass().getSimpleName() + " " + e.getMessage();
+                    // Asked too often: wait a while
+                    if (String.valueOf(e.getMessage()).contains("429")) nextRun = System.currentTimeMillis() + 30000;
                 } finally {
                     busy = false;
                 }
@@ -262,10 +297,14 @@ public class Sync {
             throws IOException {
         if (fresh) {
             since = "all";
-            firstPoll = true;
             sent = "";
             uploadedAt = 0;
             skinLink = capeLink = "";
+        }
+        if (!group.equals(chatGroup)) {
+            chatGroup = group;
+            since = "all";
+            firstPoll = true;
         }
         ChatCode.Line line;
         while ((line = outbox.peek()) != null) {
@@ -297,11 +336,12 @@ public class Sync {
             ChatCode.Line said = group.isEmpty() ? null : ChatCode.decode(group, message.text);
             if (said != null) {
                 // Old messages from before you joined are not repeated
-                if (!firstPoll && !said.from.equalsIgnoreCase(name)
-                        && (said.to.isEmpty() || said.to.equalsIgnoreCase(name))) {
+                if (!said.from.equalsIgnoreCase(name) && (said.to.isEmpty() || said.to.equalsIgnoreCase(name))
+                        && heard.add(message.id)) {
+                    // Screenshots sent while you were away still arrive; old talk is not repeated
                     if (said.text.startsWith(SHOT)) {
-                        receiveShot(said.from, group, said.text.substring(SHOT.length()));
-                    } else {
+                        receiveShot(said.from, group, said.text.substring(SHOT.length()), message.id, firstPoll);
+                    } else if (!firstPoll) {
                         show("\u00a7b" + said.from + (said.to.isEmpty() ? "" : " (to you)") + ":\u00a7r " + said.text);
                     }
                 }

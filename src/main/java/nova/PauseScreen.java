@@ -1,5 +1,6 @@
 package nova;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiMultiplayer;
@@ -9,6 +10,10 @@ import net.minecraft.client.gui.GuiShareToLan;
 import net.minecraft.client.gui.achievement.GuiAchievements;
 import net.minecraft.client.gui.achievement.GuiStats;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 /** The Esc menu. */
 public class PauseScreen extends GuiScreen {
     private int top;
@@ -16,21 +21,42 @@ public class PauseScreen extends GuiScreen {
     @Override
     public void initGui() {
         buttonList.clear();
-        int x = width / 2 - 100;
-        top = Math.max(30, height / 2 - 72);
-        buttonList.add(new Ui.Button(0, x, top, 200, 22, "Back to Game"));
-        buttonList.add(new Ui.Button(1, x, top + 26, 98, 20, "Mod Menu"));
-        buttonList.add(new Ui.Button(2, x + 102, top + 26, 98, 20, "Settings"));
-        buttonList.add(new Ui.Button(3, x, top + 50, 98, 20, "Friends"));
-        buttonList.add(new Ui.Button(4, x + 102, top + 50, 98, 20, "Edit HUD"));
-        buttonList.add(new Ui.Button(5, x, top + 74, 98, 20, "Achievements"));
-        buttonList.add(new Ui.Button(6, x + 102, top + 74, 98, 20, "Statistics"));
-        int next = top + 98;
+        List<String> names = new ArrayList<String>(Arrays.asList("Back to Game", "Mod Menu", "Friends", "Edit HUD",
+                "Settings", "Achievements", "Statistics"));
+        List<Integer> ids = new ArrayList<Integer>(Arrays.asList(0, 1, 3, 4, 2, 5, 6));
         if (mc.isSingleplayer() && !mc.getIntegratedServer().getPublic()) {
-            buttonList.add(new Ui.Button(7, x, next, 200, 20, "Open to LAN"));
-            next += 24;
+            names.add("Open to LAN");
+            ids.add(7);
         }
-        buttonList.add(new Ui.Button(8, x, next, 200, 20, mc.isIntegratedServerRunning() ? "Save and Quit" : "Disconnect"));
+        names.add(mc.isIntegratedServerRunning() ? "Save and Quit" : "Disconnect");
+        ids.add(8);
+        int step = Math.min(21, (height - 50) / names.size());
+        top = Math.max(38, (height - names.size() * step) / 2 + 12);
+        for (int i = 0; i < names.size(); i++) {
+            buttonList.add(new Item(ids.get(i), width / 2 - 70, top + i * step, 140, step - 1, names.get(i)));
+        }
+    }
+
+    /** A plain word that lights up in the theme colour. */
+    private static final class Item extends GuiButton {
+        private float glow;
+
+        Item(int id, int x, int y, int w, int h, String text) {
+            super(id, x, y, w, h, text);
+        }
+
+        @Override
+        public void drawButton(Minecraft mc, int mouseX, int mouseY) {
+            if (!visible) return;
+            hovered = NovaMenu.inside(mouseX, mouseY, xPosition, yPosition, width, height);
+            glow += ((hovered ? 1F : 0F) - glow) * 0.25F;
+            float size = Math.min(10F, height * 0.55F) * (1F + glow * 0.12F);
+            float cx = xPosition + width / 2F;
+            float y = yPosition + (height - size * 0.7F) / 2F;
+            Type.REGULAR.centered(displayString, cx + 0.7F, y + 0.7F, size, 0x90000000);
+            Type.REGULAR.centered(displayString, cx, y, size,
+                    hovered ? 0xFF000000 | NovaClient.accentColor() : 0xFFECECF4);
+        }
     }
 
     @Override
@@ -57,10 +83,11 @@ public class PauseScreen extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawGradientRect(0, 0, width, height, 0xA0000000, 0xD0100408);
-        Ui.round(width / 2 - 112, top - 30, 224, Math.min(height - top + 26, 178), 9, Ui.bg());
-        Ui.round(width / 2 - 20, top - 9, 40, 2, 1, NovaClient.accentColor());
-        Type.BOLD.centered("Moon Client", width / 2F, top - 22, 12F, 0xFFFFFFFF);
+        drawGradientRect(0, 0, width, height, 0x90000000, 0xC8080410);
+        String title = "Moon Client";
+        float half = (Type.BOLD.width(title, 15F) + 22) / 2;
+        Badge.logo(width / 2F - half, top - 29, 18);
+        Type.BOLD.draw(title, width / 2F - half + 22, top - 25, 15F, 0xFFFFFFFF);
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 }

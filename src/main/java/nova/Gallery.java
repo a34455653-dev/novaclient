@@ -57,15 +57,43 @@ public class Gallery extends GuiScreen {
         this.parent = parent;
     }
 
+    private File wanted;
+
     Gallery(GuiScreen parent, String to) {
         this.parent = parent;
         this.to = to;
     }
 
+    /** Opens straight on one picture. */
+    Gallery(GuiScreen parent, File file) {
+        this.parent = parent;
+        this.wanted = file;
+        this.fromFriends = file.getParentFile().equals(Sync.received());
+    }
+
     @Override
     public void initGui() {
+        // Something new from a friend is shown first
+        if (Sync.unseenShots > 0 && wanted == null) fromFriends = true;
         list();
+        if (wanted != null) {
+            int at = files.indexOf(wanted);
+            if (at >= 0) show(at);
+            wanted = null;
+        }
+        if (fromFriends) Sync.unseenShots = 0;
         rebuild();
+    }
+
+    private int ticks;
+
+    @Override
+    public void updateScreen() {
+        // Pictures that arrive while you look appear by themselves
+        if (fromFriends && open < 0 && ++ticks % 40 == 0) {
+            list();
+            Sync.unseenShots = 0;
+        }
     }
 
     private void list() {
@@ -229,8 +257,12 @@ public class Gallery extends GuiScreen {
         if (button != 0 || open >= 0) return;
         for (int n = scroll * columns(); n < files.size() && n < (scroll + visibleRows()) * columns(); n++) {
             if (NovaMenu.inside(mouseX, mouseY, cellX(n), cellY(n), 104, 74)) {
-                show(n);
-                rebuild();
+                // The strip along the bottom of a picture sends it straight away
+                if (mouseY >= cellY(n) + 58) Sync.sendShot(to, files.get(n));
+                else {
+                    show(n);
+                    rebuild();
+                }
                 return;
             }
         }
@@ -281,6 +313,11 @@ public class Gallery extends GuiScreen {
                 Picture p = thumbs.get(key);
                 if (p == null) thumbs.put(key, p = load(files.get(n), 256));
                 picture(p, cx + 2, cy + 2, 100, 70);
+                if (hover) {
+                    Gui.drawRect(cx + 2, cy + 58, cx + 102, cy + 72,
+                            mouseY >= cy + 58 ? 0xFF000000 | NovaClient.accentColor() : 0xD0000000);
+                    Type.BOLD.centered("Send to " + (to.isEmpty() ? "everyone" : to), cx + 52, cy + 62, 7.5F, 0xFFFFFFFF);
+                }
             }
             if (files.isEmpty()) {
                 Type.REGULAR.centered(fromFriends ? "Nothing sent to you yet" : "No screenshots yet - press F2 in game",
@@ -289,9 +326,9 @@ public class Gallery extends GuiScreen {
         }
         // What happened to a screenshot you sent
         synchronized (Sync.chat) {
-            if (!Sync.chat.isEmpty() && open >= 0) {
+            if (!Sync.chat.isEmpty()) {
                 Type.REGULAR.centered(net.minecraft.util.StringUtils.stripControlCodes(Sync.chat.get(Sync.chat.size() - 1)),
-                        width / 2F, height - 35, 8F, 0xFFFFE49A);
+                        width / 2F, height - 36, 8F, 0xFFFFE49A);
             }
         }
         super.drawScreen(mouseX, mouseY, partialTicks);

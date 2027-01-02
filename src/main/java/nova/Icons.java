@@ -16,7 +16,8 @@ final class Icons {
             '\ue4e9', '\uf0e7', '\uf0c4', '\uf66d', '\uf185', '\uf863', '\uf751', '\uf630', '\uf06d', '\uf1b0',
             '\uf504', '\uf630', '\uf0e3', '\uf06e', '\uf6d5', '\ue59a', '\uf807', '\uf6d3', '\uf655', '\uf72e',
             '\uf06d', '\uf4ad', '\uf6d5', '\uf6a1', '\uf521', '\uf49e', '\uf2b5', '\uf11c', '\uf234', '\uf086',
-            '\uf7a9', '\uf188', '\uf11b', '\uf118', '\uf5cb', '\uf7d9', '\uf03e', '\ue4e6',
+            '\uf7a9', '\uf188', '\uf11b', '\uf118', '\uf5cb', '\uf7d9', '\uf03e', '\ue4e6', '\ue06e', '\uf4ba',
+            '\uf753', '\uf52d',
     };
     static final char GEAR = '\uf013';
     static final char SHIRT = '\uf553';

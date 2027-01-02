@@ -25,7 +25,7 @@ public class NovaMenu extends GuiScreen {
     private static final int[] COSMETICS = {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
             65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94,
             95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108,
-            109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123};
+            109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 138, 139, 140, 141};
     private static final int[] QOL = {80, 57, 58, 59, 4, 32, 54, 60, 61, 62, 64, 51};
     private static final String[] ABOUT = {
             "Frames per second", "Left and right clicks per second", "Shows the keys you press",
@@ -72,7 +72,9 @@ public class NovaMenu extends GuiScreen {
             "Send set messages with a key", "Accepts requests from your friends list", "Stacks repeated chat lines",
             "Red edges when hurt or low", "A short, tidy F3 screen", "Playing Moon Client on Discord",
             "Press G to spin, flip or bow", "Boxes round players and mobs", "Held keys work after closing menus",
-            "Dropped items face you, flat", "Dropped items lie on the ground"};
+            "Dropped items face you, flat", "Dropped items lie on the ground",
+            "Bubbles float up round you", "Little butterflies circle you", "Burning stars fall round you",
+            "White feathers drift down"};
     private static final String[][] FILTERS = {{"All", "HUD", "PvP", "Visual"}, {"Profile 1", "Profile 2", "Profile 3"},
             {"QoL", "Boost", "Client", "Tools"}};
     private static final int[] PVP = {4, 8, 32, 34, 35, 36, 37, 38, 40, 52, 53, 126, 130, 134};

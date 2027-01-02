@@ -82,6 +82,20 @@ public class TitleScreen extends GuiScreen {
         return (int) (width * 0.72F);
     }
 
+    private static void shadowed(Type type, String text, float x, float y, float size, int color) {
+        type.draw(text, x + 0.7F, y + 0.7F, size, 0x90000000);
+        type.draw(text, x, y, size, color);
+    }
+
+    private static int mix(int a, int b, float t) {
+        int out = 0;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int from = a >> shift & 255;
+            out |= (int) (from + ((b >> shift & 255) - from) * Math.max(0F, Math.min(1F, t))) << shift;
+        }
+        return out;
+    }
+
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         float time = (Minecraft.getSystemTime() % 3600000L) / 1000F;
@@ -106,27 +120,26 @@ public class TitleScreen extends GuiScreen {
             // Buttons slide in one after another
             float slide = i < STACK ? Math.max(0F, Math.min(1F, in * 2F - i * 0.16F)) : 1F;
             hover[i] += ((over(b, mouseX, mouseY) ? 1F : 0F) - hover[i]) * 0.2F;
-            float x = b[0] - (1F - slide) * 260 + (i < STACK ? hover[i] * 5 : 0);
-            Ui.round(x, b[1], b[2], b[3], 7, 0x80101014);
-            if (hover[i] > 0.02F) Ui.round(x, b[1], b[2], b[3], 7, ((int) (hover[i] * 240) << 24) | accent);
-            float size = b[3] * 0.4F;
+            float x = b[0] - (1F - slide) * 260 + hover[i] * 7;
+            float size = b[3] * 0.44F;
             float textY = b[1] + (b[3] - size * 0.7F) / 2F;
-            Type.icon(SYMBOLS[i], x + b[3] * 0.62F, b[1] + b[3] / 2F, size * 1.05F, 0xFFFFFFFF);
-            Type.REGULAR.draw(BUTTONS[i], x + b[3] * 1.15F, textY, size, 0xFFFFFFFF);
+            // No boxes: the words themselves take the theme colour under the mouse
+            int color = 0xFF000000 | mix(0xECECF4, accent, hover[i]);
+            Type.icon(SYMBOLS[i], x + b[3] * 0.42F + 0.7F, b[1] + b[3] / 2F + 0.7F, size, 0x90000000);
+            Type.icon(SYMBOLS[i], x + b[3] * 0.42F, b[1] + b[3] / 2F, size, color);
+            shadowed(Type.REGULAR, BUTTONS[i], x + b[3] * 0.95F, textY, size, color);
         }
 
         character(cosmetics, characterX(), height * 0.85F, height * 0.27F, turn, mouseX, mouseY, time);
         String name = mc.getSession().getUsername();
         int cx = characterX();
-        float nameHalf = Type.REGULAR.width(name, 9F) / 2 + 9;
-        Ui.round(cx - nameHalf, height - 34, nameHalf * 2, 15, 7, 0x90101018);
-        Type.REGULAR.centered(name, cx, height - 30, 9F, 0xFFFFFFFF);
+        shadowed(Type.REGULAR, name, cx - Type.REGULAR.width(name, 9F) / 2, height - 30, 9F, 0xFFFFFFFF);
 
         for (int i = 0; i < SMALL.length; i++) {
             int[] b = small(i);
-            Ui.round(b[0], b[1], b[2], b[3], 7, over(b, mouseX, mouseY) ? 0xF0000000 | accent : 0x80101014);
             String text = i == 0 ? "Profile " + (NovaClient.profile + 1) : SMALL[i];
-            Type.REGULAR.centered(text, b[0] + b[2] / 2F, b[1] + 6, 8.5F, 0xFFFFFFFF);
+            shadowed(Type.REGULAR, text, b[0] + b[2] - Type.REGULAR.width(text, 8.5F), b[1] + 6, 8.5F,
+                    over(b, mouseX, mouseY) ? 0xFF000000 | accent : 0xFFD0D0DC);
         }
 
         intro();

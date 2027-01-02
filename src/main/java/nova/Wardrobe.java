@@ -40,7 +40,7 @@ public class Wardrobe extends GuiScreen {
     private static final int[] HEAD = {9, 10, 12, 13, 14, 19, 20, 69, 79, 86, 87, 90, 107, 110,
             111, 113, 116};
     private static final int[] AURAS = {16, 17, 21, 22, 66, 67, 68, 74, 75, 76, 77, 81, 82, 83, 84, 85, 108, 114,
-            118, 120};
+            118, 120, 138, 139, 140, 141};
     // Rarity of each slice; the wheel stops on a slice matching the prize
     private static final int[] SLICES = {0, 1, 0, 2, 0, 1, 3, 0, 1, 2, 0, 1, 0, 4, 2, 3};
     private static final float SPIN_MILLIS = 5200F;
@@ -138,7 +138,7 @@ public class Wardrobe extends GuiScreen {
         String query = search.getText().trim().toLowerCase();
         for (Shop.Item item : all) {
             if (page == ANIME) {
-                boolean anime = item.cape >= 24 || item.module >= 99 || item.module == 81 || item.module == 85;
+                boolean anime = (item.cape >= 24 && item.cape <= 27) || (item.module >= 99 && item.module <= 123) || item.module == 81 || item.module == 85;
                 if (!anime) continue;
             } else if (page != 0 && category(item) != page) continue;
             if (show == 1 && !Shop.owns(item)) continue;
@@ -730,6 +730,18 @@ public class Wardrobe extends GuiScreen {
             Ui.round(x + w - 72, rowY + 1, 5, 5, 2.5F, Shop.RARITY_COLORS[i]);
             Type.REGULAR.draw(Shop.RARITIES[i], x + w - 64, rowY + 1, 7F, 0xFFFFFFFF);
             Type.REGULAR.right(odds[i] == 0 ? "done" : Math.round(odds[i] * 100F / total) + "%", x + w - 11, rowY + 1, 7F, 0xFFAAAABB);
+        }
+        int[] left = {Shop.legendaryIn(), Shop.mythicIn()};
+        boolean[] any = {odds[3] + odds[4] > 0, odds[4] > 0};
+        for (int i = 0; i < 2; i++) {
+            float rowY = y + 130 + i * 30;
+            int color = Shop.RARITY_COLORS[3 + i];
+            int goal = i == 0 ? Shop.LEGENDARY_PITY : Shop.MYTHIC_PITY;
+            Ui.round(x + w - 76, rowY - 3, 68, 26, 5, Ui.card());
+            Type.REGULAR.draw(i == 0 ? "Legendary in" : "Mythic in", x + w - 72, rowY + 1, 6.5F, 0xFFBBBBCC);
+            Type.BOLD.right(any[i] ? String.valueOf(left[i]) : "done", x + w - 11, rowY + 1, 7.5F, color);
+            Ui.round(x + w - 72, rowY + 14, 60, 3, 1.5F, 0x30FFFFFF);
+            Ui.round(x + w - 72, rowY + 14, Math.max(3F, 60F * (goal - left[i] + 1) / goal), 3, 1.5F, color);
         }
         button(mouseX, mouseY, cx - 55, y + h - 30, 110, 22,
                 spinStart != 0 ? "Spinning..." : "SPIN  " + Shop.SPIN_COST, 0xFF8A6A10);

@@ -87,7 +87,7 @@ final class SyncNet {
     private static HttpURLConnection open(String url) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(8000);
-        c.setReadTimeout(15000);
+        c.setReadTimeout(30000);
         c.setInstanceFollowRedirects(false);
         c.setRequestProperty("User-Agent", "SEclient/2.0");
         return c;
@@ -95,7 +95,14 @@ final class SyncNet {
 
     private static byte[] read(HttpURLConnection c, int max) throws IOException {
         int code = c.getResponseCode();
-        if (code != 200) throw new IOException("relay answered " + code);
+        if (code >= 300 && code < 400) {
+            // The relay may keep files on a second server
+            String to = c.getHeaderField("Location");
+            if (to != null && to.startsWith("https://") && c.getRequestMethod().equals("GET")) {
+                return read(open(to), max);
+            }
+        }
+        if (code != 200) throw new IOException("relay answered " + code + reason(c));
         InputStream in = c.getInputStream();
         try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -107,6 +114,21 @@ final class SyncNet {
             return out.toByteArray();
         } finally {
             in.close();
+        }
+    }
+
+    /** The relay's own words about a refusal. */
+    private static String reason(HttpURLConnection c) {
+        try {
+            InputStream in = c.getErrorStream();
+            if (in == null) return "";
+            byte[] buffer = new byte[300];
+            int n = in.read(buffer);
+            in.close();
+            String body = new String(buffer, 0, Math.max(0, n), "UTF-8");
+            return ": " + new JsonParser().parse(body).getAsJsonObject().get("error").getAsString();
+        } catch (Exception e) {
+            return "";
         }
     }
 

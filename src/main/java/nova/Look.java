@@ -29,7 +29,7 @@ final class Look {
     }
 
     static boolean isCosmetic(int i) {
-        return (i >= 9 && i <= 23) || (i >= 65 && i <= 79) || (i >= 81 && i <= 90) || (i >= 95 && i <= 98) || i == 107 || i == 108 || (i >= 109 && i <= 120);
+        return (i >= 9 && i <= 23) || (i >= 65 && i <= 79) || (i >= 81 && i <= 90) || (i >= 95 && i <= 98) || i == 107 || i == 108 || (i >= 109 && i <= 120) || (i >= 138 && i <= 141);
     }
 
     String encode(String name) {

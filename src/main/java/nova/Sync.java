@@ -1,6 +1,7 @@
 package nova;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.AbstractClientPlayer;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.ImageBufferDownload;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -354,20 +355,55 @@ public class Sync {
     }
 
     private void applySkins(Minecraft mc) {
+        NetworkPlayerInfo own = mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID());
         for (NetworkPlayerInfo info : mc.getNetHandler().getPlayerInfoMap()) {
             String name = info.getGameProfile().getName();
             if (name == null) continue;
-            if (info.getGameProfile().getId().equals(mc.thePlayer.getUniqueID())) {
+            // Some offline servers list you under a different id, so the name counts too
+            if (info == own || (own == null && name.equalsIgnoreCase(mc.thePlayer.getName()))) {
                 if (ownSkin != null) {
                     apply(info, ownSkin, slim);
+                    if (own == null) use(mc.thePlayer, info);
                 } else if (removed) {
-                    apply(info, net.minecraft.client.resources.DefaultPlayerSkin.getDefaultSkin(mc.thePlayer.getUniqueID()), false);
+                    restore(info);
                     removed = false;
                 }
             } else if (enabled) {
                 Remote remote = players.get(name.toLowerCase());
                 if (remote != null && remote.skin != null) apply(info, remote.skin, remote.look.slim);
             }
+        }
+    }
+
+    /** Points your player at this list entry, which is where the game looks for the skin. */
+    private static void use(AbstractClientPlayer player, NetworkPlayerInfo info) {
+        try {
+            for (Field f : AbstractClientPlayer.class.getDeclaredFields()) {
+                if (f.getType() == NetworkPlayerInfo.class) {
+                    f.setAccessible(true);
+                    f.set(player, info);
+                }
+            }
+        } catch (IllegalAccessException ignored) {
+            // The normal skin stays
+        }
+    }
+
+    /** Makes the game fetch your real skin again. */
+    private static void restore(NetworkPlayerInfo info) {
+        try {
+            for (Field f : NetworkPlayerInfo.class.getDeclaredFields()) {
+                Class<?> type = f.getType();
+                if (type == ResourceLocation.class || type == String.class) {
+                    f.setAccessible(true);
+                    f.set(info, null);
+                } else if (type == boolean.class) {
+                    f.setAccessible(true);
+                    f.setBoolean(info, false);
+                }
+            }
+        } catch (IllegalAccessException ignored) {
+            // The current skin stays
         }
     }
 

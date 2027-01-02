@@ -206,38 +206,81 @@ public class Wardrobe extends GuiScreen {
         Thread thread = new Thread("SEclient skin") {
             @Override
             public void run() {
-                try {
-                    HttpURLConnection c = (HttpURLConnection) new URL("https://minotar.net/skin/" + name)
-                            .openConnection();
-                    c.setConnectTimeout(8000);
-                    c.setReadTimeout(15000);
-                    c.setRequestProperty("User-Agent", "SEclient/2.4");
-                    if (c.getResponseCode() != 200) throw new IOException("site answered " + c.getResponseCode());
-                    InputStream in = c.getInputStream();
-                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                // A second site is tried if the first one cannot be reached
+                String[] sites = {"https://minotar.net/skin/", "https://mc-heads.net/skin/"};
+                for (String site : sites) {
                     try {
-                        byte[] buffer = new byte[4096];
-                        for (int n; (n = in.read(buffer)) > 0 && out.size() < 60000; ) out.write(buffer, 0, n);
-                    } finally {
-                        in.close();
+                        byte[] data = fetch(site + name);
+                        if (!SyncNet.isSkin(data)) throw new IOException("that is not a skin");
+                        Capes.makeFolder();
+                        Files.write(target.toPath(), data);
+                        Minecraft.getMinecraft().addScheduledTask(new Runnable() {
+                            @Override
+                            public void run() {
+                                Sync.reloadFiles();
+                                status = Sync.hasSkin() ? "Wearing " + name + "'s skin" : "That skin could not be used";
+                            }
+                        });
+                        return;
+                    } catch (IOException e) {
+                        status = "Failed: " + e.getClass().getSimpleName() + " " + e.getMessage();
                     }
-                    if (!SyncNet.isSkin(out.toByteArray())) throw new IOException("that is not a skin");
-                    Capes.makeFolder();
-                    Files.write(target.toPath(), out.toByteArray());
-                    Minecraft.getMinecraft().addScheduledTask(new Runnable() {
-                        @Override
-                        public void run() {
-                            Sync.reloadFiles();
-                            status = "Wearing " + name + "'s skin";
-                        }
-                    });
-                } catch (IOException e) {
-                    status = "Failed: " + e.getMessage();
                 }
             }
         };
         thread.setDaemon(true);
         thread.start();
+    }
+
+    private static byte[] fetch(String link) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(link).openConnection();
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(15000);
+        c.setRequestProperty("User-Agent", "SEclient/2.4");
+        if (c.getResponseCode() != 200) throw new IOException("site answered " + c.getResponseCode());
+        InputStream in = c.getInputStream();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            byte[] buffer = new byte[4096];
+            for (int n; (n = in.read(buffer)) > 0 && out.size() < 60000; ) out.write(buffer, 0, n);
+        } finally {
+            in.close();
+        }
+        return out.toByteArray();
+    }
+
+    /** The newest skin picture you put in the folder, whatever it is called, becomes this profile's skin. */
+    private void pickFile() {
+        File mine = new File(Capes.folder(), "skin" + (NovaClient.profile + 1) + ".png");
+        File newest = null;
+        byte[] found = null;
+        File[] files = Capes.folder().listFiles();
+        if (files != null) {
+            for (File file : files) {
+                String name = file.getName().toLowerCase();
+                if (!name.endsWith(".png") || name.equals("cape.png") || name.matches("skin[123]\\.png")
+                        || file.length() > 60000 || (newest != null && file.lastModified() <= newest.lastModified())) {
+                    continue;
+                }
+                try {
+                    byte[] data = Files.readAllBytes(file.toPath());
+                    if (SyncNet.isSkin(data)) {
+                        newest = file;
+                        found = data;
+                    }
+                } catch (IOException ignored) {
+                    // Skip a file that cannot be read
+                }
+            }
+        }
+        try {
+            if (found != null) Files.write(mine.toPath(), found);
+            Sync.reloadFiles();
+            status = newest != null ? "Wearing " + newest.getName()
+                    : Sync.hasSkin() ? "Skin loaded" : "Put a 64x64 skin .png in the folder first";
+        } catch (IOException e) {
+            status = "Could not save the skin";
+        }
     }
 
     private void spin() {
@@ -388,8 +431,7 @@ public class Wardrobe extends GuiScreen {
         } else if (i == 1) {
             Sys.openURL(Capes.folder().toURI().toString());
         } else if (i == 2) {
-            Sync.reloadFiles();
-            status = Sync.hasSkin() ? "Skin loaded" : "No 64x64 skin.png found";
+            pickFile();
         } else if (i == 3) {
             NovaClient.saveOption("Slim skin", Sync.slim = !Sync.slim);
         } else if (i == 4) {
@@ -591,7 +633,7 @@ public class Wardrobe extends GuiScreen {
     private void skinPage(int mouseX, int mouseY) {
         Type.REGULAR.draw("Download a skin by username", gridX + 8, gridY + 10, 8.5F, 0xFFBBBBCC);
         nameField.drawTextBox();
-        String[] labels = {"Download", "Open skin folder", "Reload", "Arms: " + (Sync.slim ? "Slim" : "Wide"),
+        String[] labels = {"Download", "Open skin folder", "Use file from folder", "Arms: " + (Sync.slim ? "Slim" : "Wide"),
                 "Default skin", "Sharing and group code"};
         for (int i = 0; i < labels.length; i++) {
             button(mouseX, mouseY, gridX + 8, gridY + 44 + i * 23, Math.min(150, gridW - 16), 20, labels[i], Ui.card());

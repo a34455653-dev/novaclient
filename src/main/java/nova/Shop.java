@@ -135,10 +135,24 @@ final class Shop {
             NovaClient.config.get("shop", "Started", false).set(true);
             save();
         }
+        refund();
         // A locked cosmetic left on in the settings file is switched off
         for (Item item : ITEMS) {
             if (item.module >= 0 && !owned.contains(item.key())) NovaClient.enabled[item.module] = false;
         }
+    }
+
+    /** Spins used to take the fee twice. Gives the extra back once and never leaves a balance below zero. */
+    private static void refund() {
+        if (NovaClient.config.get("shop", "Refunded", false).getBoolean()) return;
+        int back = 0;
+        for (Item item : ITEMS) {
+            // These can only have come from a spin
+            if (item.price == 0 && owned.contains(item.key())) back += SPIN_COST;
+        }
+        NovaClient.config.get("shop", "Coins", 500).set(Math.max(0, coins() + back));
+        NovaClient.config.get("shop", "Refunded", false).set(true);
+        NovaClient.config.save();
     }
 
     private static void save() {
@@ -187,7 +201,6 @@ final class Shop {
     /** Takes the fee and gives something new. Null if there are not enough coins or nothing is left. */
     static Item spin() {
         if (coins() < SPIN_COST) return null;
-        addCoins(-SPIN_COST);
         int[] chances = chances();
         int total = 0;
         for (int c : chances) total += c;

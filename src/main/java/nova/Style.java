@@ -124,7 +124,7 @@ final class Style {
     }
 
     static boolean isHud(int i) {
-        return i <= 5 || i == 7 || i == 24 || (i >= 32 && i <= 35) || (i >= 41 && i <= 50);
+        return i == Utilities.BOSSBAR || i == Utilities.PACK || i <= 5 || i == 7 || i == 24 || (i >= 32 && i <= 35) || (i >= 41 && i <= 50);
     }
 
     static boolean isCosmetic(int i) {

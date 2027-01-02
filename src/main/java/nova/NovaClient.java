@@ -59,7 +59,9 @@ public class NovaClient {
             "Thunder Jab", "Petal Cut", "Blade Storm", "Energy Burst", "Sakura Farewell", "Dark Vortex", "Oni Mask",
             "Spirit Flames", "Nine Tails", "Ninja Headband", "Kitsune Mask", "Great Cleaver", "Glowing Eyes",
             "Sky Dragon", "Sword Fan", "Samurai Helmet", "Spirit Wolf", "Magic Seal", "Hero Scarf",
-            "Cursed Flames", "Manga Words", "Dragon Ascension", "Torii Gate"};
+            "Cursed Flames", "Manga Words", "Dragon Ascension", "Torii Gate",
+            "Bossbar", "Pack Display", "Auto GG", "Auto Text", "Auto Friend", "Compact Chat", "Damage Tint",
+            "Clean Debug Screen", "Discord Status", "Emotes", "Hitboxes", "Input Fix", "2D Items", "Item Physics"};
     static final boolean[] enabled = new boolean[NAMES.length];
     static Configuration config;
     static File gameDir;
@@ -87,6 +89,7 @@ public class NovaClient {
     static boolean scoreNumbers = false;
 
     // HUD position and size per module; a width of 0 means it has nothing on screen
+    private Utilities utilities;
     static final int[][] pos = new int[NAMES.length][2];
     static final int[][] size = new int[NAMES.length][2];
 
@@ -115,7 +118,7 @@ public class NovaClient {
             enabled[i] = config.get("modules", NAMES[i], enabled[i]).getBoolean();
         }
         int[][] defaults = {{0, 4, 4}, {1, 4, 15}, {2, 4, 62}, {3, 4, 26}, {4, 4, 37}, {5, 4, 48}, {7, 4, 160},
-                {24, -1, -1}, {32, 4, 72}, {33, 4, 210}, {34, 100, 4}, {35, 100, 15}};
+                {24, -1, -1}, {124, -1, -1}, {125, 4, 190}, {32, 4, 72}, {33, 4, 210}, {34, 100, 4}, {35, 100, 15}};
         for (int[] d : defaults) {
             pos[d[0]][0] = config.get("positions", NAMES[d[0]] + " x", d[1]).getInt();
             pos[d[0]][1] = config.get("positions", NAMES[d[0]] + " y", d[2]).getInt();
@@ -162,6 +165,20 @@ public class NovaClient {
         ClientRegistry.registerKeyBinding(rewards.chatKey);
         MinecraftForge.EVENT_BUS.register(rewards);
         MinecraftForge.EVENT_BUS.register(new Badge());
+        Utilities.load();
+        utilities = new Utilities();
+        ClientRegistry.registerKeyBinding(utilities.emoteKey);
+        MinecraftForge.EVENT_BUS.register(utilities);
+        Discord.load();
+        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
+                net.minecraft.entity.item.EntityItem.class,
+                new net.minecraftforge.fml.client.registry.IRenderFactory<net.minecraft.entity.item.EntityItem>() {
+                    @Override
+                    public net.minecraft.client.renderer.entity.Render<? super net.minecraft.entity.item.EntityItem>
+                            createRenderFor(net.minecraft.client.renderer.entity.RenderManager manager) {
+                        return new DroppedItems(manager, Minecraft.getMinecraft().getRenderItem());
+                    }
+                });
         org.lwjgl.opengl.Display.setTitle("Moon Client 1.8.9");
         // The dark red start screen is the new default; other themes stay in Settings
         if (!config.get("options", "Shadow theme", false).getBoolean()) {
@@ -283,6 +300,7 @@ public class NovaClient {
         enabled[i] = !enabled[i];
         config.get("modules", NAMES[i], false).set(enabled[i]);
         Minecraft mc = Minecraft.getMinecraft();
+        if (i == Utilities.HITBOXES) mc.getRenderManager().setDebugBoundingBox(enabled[i]);
         if (i == 4 && !enabled[i]) KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), false);
         if (i == 6 && !enabled[i]) mc.entityRenderer.stopUseShader();
         if (i == 32 && !enabled[i]) KeyBinding.setKeyBindState(mc.gameSettings.keyBindSneak.getKeyCode(), false);
@@ -477,6 +495,7 @@ public class NovaClient {
         if (enabled[7]) armor();
         pvp.hud(this);
         extras.hud(this);
+        utilities.hud(this);
     }
 
     void begin(int i) {

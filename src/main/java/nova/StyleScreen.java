@@ -125,6 +125,12 @@ public class StyleScreen extends GuiScreen {
                 NovaClient.saveOption("Start screen", NovaClient.titleStyle);
             });
         }
+        if (module == Utilities.AUTO_TEXT) {
+            row(() -> "Messages and keys", d -> mc.displayGuiScreen(new TextsScreen(this, false)));
+        }
+        if (module == Utilities.DISCORD) {
+            row(() -> "Application ID", d -> mc.displayGuiScreen(new TextsScreen(this, true)));
+        }
         if (module == 31) {
             row(() -> "Mob range: " + Extras.MOB_DISTANCES[Extras.mobDistance], d -> {
                 Extras.mobDistance = cycle(Extras.mobDistance, d, Extras.MOB_DISTANCES.length);

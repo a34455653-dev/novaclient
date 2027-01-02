@@ -125,7 +125,7 @@ public class Rewards {
     }
 
     /** The big title and subtitle on screen. Found by type, so it works with any name mapping. */
-    private List<String> titles() {
+    List<String> titles() {
         List<String> out = new ArrayList<String>();
         for (Field field : GuiIngame.class.getDeclaredFields()) {
             if (field.getType() != String.class || Modifier.isStatic(field.getModifiers())) continue;

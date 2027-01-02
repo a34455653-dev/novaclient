@@ -20,7 +20,8 @@ import java.util.function.Supplier;
 /** Mod menu: icon bar on top, filter tabs, and a card per module with a heart, a gear and an on/off button. */
 public class NovaMenu extends GuiScreen {
     private static final int[] MODS = {0, 1, 2, 3, 5, 6, 7, 8, 33, 34, 35, 36, 37, 38, 39, 40, 24, 25, 63,
-            41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 26, 56};
+            41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 26, 56,
+            124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137};
     private static final int[] COSMETICS = {9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
             65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94,
             95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108,
@@ -66,10 +67,15 @@ public class NovaMenu extends GuiScreen {
             "Seven swords fanned behind you", "Helmet with golden horns", "A wolf running beside you",
             "A turning seal behind your back", "A long scarf in the wind", "Dark fire rising around you",
             "Comic words where you hit (only you)", "A dragon soars on a kill (only you)",
-            "A shrine gate appears on a kill (only you)"};
+            "A shrine gate appears on a kill (only you)",
+            "Movable boss health bar", "Shows your texture pack", "Says gg when a game ends",
+            "Send set messages with a key", "Accepts requests from your friends list", "Stacks repeated chat lines",
+            "Red edges when hurt or low", "A short, tidy F3 screen", "Playing Moon Client on Discord",
+            "Press G to spin, flip or bow", "Boxes round players and mobs", "Held keys work after closing menus",
+            "Dropped items face you, flat", "Dropped items lie on the ground"};
     private static final String[][] FILTERS = {{"All", "HUD", "PvP", "Visual"}, {"Profile 1", "Profile 2", "Profile 3"},
             {"QoL", "Boost", "Client", "Tools"}};
-    private static final int[] PVP = {4, 8, 32, 34, 35, 36, 37, 38, 40, 52, 53};
+    private static final int[] PVP = {4, 8, 32, 34, 35, 36, 37, 38, 40, 52, 53, 126, 130, 134};
     private static final int CARD_H = 64;
     private static int tab;
     private static int filter;

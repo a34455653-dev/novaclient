@@ -35,7 +35,7 @@ public class SyncScreen extends GuiScreen {
     }
 
     private void labels() {
-        ((GuiButton) buttonList.get(0)).displayString = "Share with SEclient players: " + (Sync.enabled ? "ON" : "OFF");
+        ((GuiButton) buttonList.get(0)).displayString = "Share with Moon players: " + (Sync.enabled ? "ON" : "OFF");
         ((GuiButton) buttonList.get(1)).displayString = "Arms: " + (Sync.slim ? "Slim" : "Wide");
     }
 

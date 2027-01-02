@@ -159,7 +159,7 @@ public class Sync {
                     if (chat.size() > 50) chat.remove(0);
                 }
                 if (mc.thePlayer != null) {
-                    mc.thePlayer.addChatMessage(new net.minecraft.util.ChatComponentText("\u00a7d[SE]\u00a7r " + line));
+                    mc.thePlayer.addChatMessage(new net.minecraft.util.ChatComponentText("\u00a7d[Moon]\u00a7r " + line));
                 }
             }
         });

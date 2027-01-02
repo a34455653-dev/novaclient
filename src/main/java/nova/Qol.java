@@ -206,7 +206,7 @@ public class Qol {
     @SubscribeEvent
     public void onDeath(GuiOpenEvent event) {
         if (!NovaClient.enabled[62] || !(event.gui instanceof GuiGameOver) || mc.thePlayer == null) return;
-        mc.thePlayer.addChatMessage(new ChatComponentText(String.format("\u00a7d[SEclient]\u00a7r You died at %d, %d, %d",
+        mc.thePlayer.addChatMessage(new ChatComponentText(String.format("\u00a7d[Moon Client]\u00a7r You died at %d, %d, %d",
                 (int) Math.floor(mc.thePlayer.posX), (int) Math.floor(mc.thePlayer.posY),
                 (int) Math.floor(mc.thePlayer.posZ))));
     }

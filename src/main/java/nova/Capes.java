@@ -12,7 +12,7 @@ import java.io.IOException;
 
 /** Built-in animated cape patterns, plus a custom image from the seclient folder. */
 final class Capes {
-    static final String[] STYLES = {"Rainbow", "Galaxy", "Fire", "Matrix", "Ocean", "Lava", "SE Logo", "Aurora", "Storm", "Starfall", "Sunset", "Custom",
+    static final String[] STYLES = {"Rainbow", "Galaxy", "Fire", "Matrix", "Ocean", "Lava", "Moon Logo", "Aurora", "Storm", "Starfall", "Sunset", "Custom",
             "Lo-fi Night", "Lavender Clouds", "Koi Pond", "Rainy Window",
             "Blood Moon", "Dragon Scales", "Cherry Blossom", "Black Flame", "Neon Grid", "Crystal Ice", "Royal Gold",
             "Nebula", "Great Wave", "Torii Sunset", "Manga Panels", "Moonlit Blade"};
@@ -21,11 +21,6 @@ final class Capes {
     private static int frames = 1;
     private static boolean tried;
 
-    private static final String[] LOGO = {
-            "..........", "..........", "..........", "..........",
-            ".###..###.", ".#....#...", ".#....#...", ".###..###.",
-            "...#..#...", "...#..#...", ".###..###.", "..........",
-            "..........", "..........", "..........", ".........."};
 
     static File folder() {
         return new File(NovaClient.gameDir, "seclient");
@@ -273,9 +268,18 @@ final class Capes {
                 if (line < 0.4F && y >= 12.2F && y < 14.5F) return (int) (y * 2) % 2 == 0 ? 0x701018 : 0x201014;
                 return out;
             }
-            case 6:
-                if (LOGO[Math.min(15, (int) y)].charAt(Math.min(9, (int) x)) == '#') return 0xFFFFFF;
-                return NovaClient.accentColor() & 0xFFFFFF;
+            case 6: {
+                // The Moon Client crescent and its ring on navy
+                float moon = Math.max((float) Math.hypot(x - 5, y - 8) - 3.9F, 3.3F - (float) Math.hypot(x - 6.7, y - 6.7));
+                float tx = (x - 5) * 0.87F + (y - 8) * -0.5F;
+                float ty = (x - 5) * 0.5F + (y - 8) * 0.87F;
+                float ring = Math.abs((float) Math.hypot(tx / 4.8, ty / 1.5) - 1F) * 1.5F - 0.28F;
+                int out = blend(0x232B4E, 0x11152A, v);
+                out = blend(out, blend(0xFFF6DC, 0xE0C690, v), soft(moon));
+                out = blend(out, 0xFFF0C8, soft(ring));
+                float star = (float) Math.hypot(x - 7.5, y - 3);
+                return blend(out, 0xFFF2CC, soft(star - 0.5F) * (0.6F + 0.4F * (float) Math.sin(time * 3)));
+            }
             default:
                 return 0xFFFFFF;
         }

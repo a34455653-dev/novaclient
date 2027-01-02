@@ -95,8 +95,11 @@ public class TitleScreen extends GuiScreen {
         float logo = Math.min(30F, first[3] * 1.15F);
         float logoX = first[0];
         float logoY = first[1] - logo * 1.25F;
-        Type.BOLD.draw("SE", logoX, logoY, logo, 0xFF000000 | accent);
-        Type.BOLD.draw("client", logoX + Type.BOLD.width("SE", logo), logoY, logo, 0xFFFFFFFF);
+        float mark = logo * 1.3F;
+        Badge.logo(logoX - 3, logoY + logo * 0.35F - mark / 2, mark);
+        float textX = logoX + mark + 2;
+        Type.BOLD.draw("Moon", textX, logoY, logo * 0.85F, 0xFF000000 | accent);
+        Type.BOLD.draw("Client", textX + Type.BOLD.width("Moon ", logo * 0.85F), logoY, logo * 0.85F, 0xFFFFFFFF);
 
         for (int i = 0; i < BUTTONS.length; i++) {
             int[] b = box(i);
@@ -127,7 +130,7 @@ public class TitleScreen extends GuiScreen {
         }
 
         intro();
-        Type.REGULAR.draw("SEclient 3.0", 5, height - 10, 7.5F, 0xFFBBBBCC);
+        Type.REGULAR.draw("Moon Client 3.1", 5, height - 10, 7.5F, 0xFFBBBBCC);
     }
 
     /** Your character with skin and cosmetics, feet at (cx, feet), s pixels to a block. */
@@ -244,7 +247,7 @@ public class TitleScreen extends GuiScreen {
         GlStateManager.translate(0F, 0F, 700F);
         drawRect(0, 0, width, height, alpha << 24);
         GlStateManager.enableBlend();
-        Type.BOLD.centered("SEclient", width / 2F, height / 2F - 24, 24F + Math.min(1F, t * 2F) * 14F,
+        Type.BOLD.centered("Moon Client", width / 2F, height / 2F - 24, 24F + Math.min(1F, t * 2F) * 14F,
                 (alpha << 24) | 0xFFFFFF);
         int accent = NovaClient.accentColor() & 0xFFFFFF;
         Ui.round(width / 2 - 70, height / 2 + 30, 140, 4, 2, (alpha / 4 << 24) | 0xFFFFFF);

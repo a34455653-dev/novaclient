@@ -261,7 +261,7 @@ final class Shop {
             addCoins(quest.reward);
             Minecraft mc = Minecraft.getMinecraft();
             if (mc.thePlayer != null) {
-                mc.thePlayer.addChatMessage(new ChatComponentText("\u00a7d[SEclient]\u00a7r Quest done: "
+                mc.thePlayer.addChatMessage(new ChatComponentText("\u00a7d[Moon Client]\u00a7r Quest done: "
                         + quest.name + " \u00a7e+" + quest.reward + " coins"));
             }
         }

@@ -233,7 +233,7 @@ public class NovaMenu extends GuiScreen {
                     NovaClient::nextProfile);
             action(Icons.SHIRT, () -> "Skins & Sync", "Skin, group code and friends",
                     () -> mc.displayGuiScreen(new SyncScreen(this)));
-            action(Icons.TABLE_CELLS_LARGE, () -> "Menus: " + (NovaClient.customMenus ? "SEclient" : "Vanilla"),
+            action(Icons.TABLE_CELLS_LARGE, () -> "Menus: " + (NovaClient.customMenus ? "Moon" : "Vanilla"),
                     "Pause and options screens", () -> NovaClient.saveOption("Custom menus",
                             NovaClient.customMenus = !NovaClient.customMenus));
             // These need a world to be loaded

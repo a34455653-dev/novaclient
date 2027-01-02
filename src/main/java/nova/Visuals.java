@@ -18,7 +18,7 @@ import net.minecraft.client.settings.KeyBinding;
 /** Freelook and custom player nametags. */
 public class Visuals {
     static boolean tagBackground = true;
-    final KeyBinding freelookKey = new KeyBinding("Freelook", Keyboard.KEY_V, "SEclient");
+    final KeyBinding freelookKey = new KeyBinding("Freelook", Keyboard.KEY_V, "Moon Client");
 
     private final Minecraft mc = Minecraft.getMinecraft();
     private boolean looking;
@@ -116,10 +116,13 @@ public class Visuals {
         GlStateManager.disableLighting();
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        boolean badge = Badge.uses(player);
         if (tagBackground) {
-            Gui.drawRect(-half - 3, -2, half + 3, 9, 0x70101018);
-            Gui.drawRect(-half - 3, 9, half + 3, 10, NovaClient.accentColor());
+            int left = -half - (badge ? 16 : 3);
+            Gui.drawRect(left, -2, half + 3, 9, 0x70101018);
+            Gui.drawRect(left, 9, half + 3, 10, NovaClient.accentColor());
         }
+        if (badge) Badge.logo(-half - 13, -2, 11);
         font.drawStringWithShadow(name, -half, 0, 0xFFFFFF);
         GlStateManager.enableLighting();
         GlStateManager.disableBlend();

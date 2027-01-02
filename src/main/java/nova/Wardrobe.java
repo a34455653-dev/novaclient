@@ -672,7 +672,7 @@ public class Wardrobe extends GuiScreen {
         }
         disc(cx, cy, r * 0.23F, 0xFFC99A2E);
         disc(cx, cy, r * 0.19F, 0xFF16161C);
-        Type.BOLD.centered("SE", cx, cy - r * 0.05F, r * 0.15F, 0xFFFFFFFF);
+        Badge.logo(cx - r * 0.17F, cy - r * 0.17F, r * 0.34F);
         GlStateManager.pushMatrix();
         GlStateManager.translate(cx, cy - r - 10, 0);
         GlStateManager.rotate(-kick * 22F, 0F, 0F, 1F);

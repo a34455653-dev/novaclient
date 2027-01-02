@@ -1,7 +1,7 @@
 [
   {
     "modid": "${modid}",
-    "name": "SEclient",
+    "name": "Moon Client",
     "description": "FPS, HUD, cosmetics and waypoints client mod.",
     "version": "${version}",
     "mcversion": "${mcversion}",

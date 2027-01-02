@@ -50,7 +50,7 @@ public class Rewards {
         return false;
     }
 
-    final KeyBinding chatKey = new KeyBinding("Friends chat", Keyboard.KEY_K, "SEclient");
+    final KeyBinding chatKey = new KeyBinding("Friends chat", Keyboard.KEY_K, "Moon Client");
     private final Minecraft mc = Minecraft.getMinecraft();
 
     private static final class Effect {
@@ -200,7 +200,7 @@ public class Rewards {
     public void onChat(ClientChatReceivedEvent event) {
         if (mc.thePlayer == null || event.type == 2) return;
         String text = StringUtils.stripControlCodes(event.message.getUnformattedText()).trim();
-        if (text.startsWith("[SE")) return;
+        if (text.startsWith("[Moon")) return;
         String name = mc.thePlayer.getName();
         String lower = text.toLowerCase();
         // A list of winners with your name in it
@@ -234,7 +234,7 @@ public class Rewards {
             all.append(line).append('\n');
         }
         net.minecraft.client.gui.GuiScreen.setClipboardString(all.toString());
-        mc.thePlayer.addChatMessage(new ChatComponentText("\u00a7d[SEclient]\u00a7r Copied: you can paste it."));
+        mc.thePlayer.addChatMessage(new ChatComponentText("\u00a7d[Moon Client]\u00a7r Copied: you can paste it."));
     }
 
     @SubscribeEvent

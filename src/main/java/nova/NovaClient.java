@@ -36,7 +36,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
-@Mod(modid = "novaclient", name = "SEclient", version = "2.0", clientSideOnly = true)
+@Mod(modid = "novaclient", name = "Moon Client", version = "2.0", clientSideOnly = true)
 public class NovaClient {
     static final String[] NAMES = {"FPS", "CPS", "Keystrokes", "Coordinates", "Toggle Sprint", "Ping", "Motion Blur",
             "Armor HUD", "Zoom (hold C)", "Halo", "Cone Hat", "Wings", "Crown", "Devil Horns", "Cat Ears", "Cape",
@@ -91,9 +91,9 @@ public class NovaClient {
     static final int[][] size = new int[NAMES.length][2];
 
     private final Minecraft mc = Minecraft.getMinecraft();
-    private final KeyBinding menuKey = new KeyBinding("Open SEclient menu", Keyboard.KEY_RSHIFT, "SEclient");
-    private final KeyBinding zoomKey = new KeyBinding("Zoom", Keyboard.KEY_C, "SEclient");
-    private final KeyBinding waypointKey = new KeyBinding("Waypoints", Keyboard.KEY_B, "SEclient");
+    private final KeyBinding menuKey = new KeyBinding("Open Moon Client menu", Keyboard.KEY_RSHIFT, "Moon Client");
+    private final KeyBinding zoomKey = new KeyBinding("Zoom", Keyboard.KEY_C, "Moon Client");
+    private final KeyBinding waypointKey = new KeyBinding("Waypoints", Keyboard.KEY_B, "Moon Client");
     private final Pvp pvp = new Pvp();
     private final Visuals visuals = new Visuals();
     private final Extras extras = new Extras();
@@ -161,6 +161,8 @@ public class NovaClient {
         Rewards.instance = rewards;
         ClientRegistry.registerKeyBinding(rewards.chatKey);
         MinecraftForge.EVENT_BUS.register(rewards);
+        MinecraftForge.EVENT_BUS.register(new Badge());
+        org.lwjgl.opengl.Display.setTitle("Moon Client 1.8.9");
         // The dark red start screen is the new default; other themes stay in Settings
         if (!config.get("options", "Shadow theme", false).getBoolean()) {
             titleStyle = Themes.NAMES.length - 1;

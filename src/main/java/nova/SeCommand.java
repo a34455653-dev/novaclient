@@ -11,6 +11,11 @@ public class SeCommand extends CommandBase {
     }
 
     @Override
+    public java.util.List<String> getCommandAliases() {
+        return java.util.Collections.singletonList("moon");
+    }
+
+    @Override
     public String getCommandUsage(ICommandSender sender) {
         return "/se [@friend] <message>";
     }

@@ -114,7 +114,7 @@ public class NovaFriends extends GuiScreen {
     }
 
     private void say(String text) {
-        mc.thePlayer.addChatMessage(new ChatComponentText("\u00a7d[SEclient]\u00a7r " + text));
+        mc.thePlayer.addChatMessage(new ChatComponentText("\u00a7d[Moon Client]\u00a7r " + text));
     }
 
     @Override
